@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; worker-src blob: https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Coffee Chat Desk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -168,6 +170,7 @@ button,.btn{border-radius:0;border:1px solid #111;background:#fffefa;color:#111;
 #toast{border-radius:0;background:#111;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.1em}
 @media(max-width:900px){.top{padding-top:22px}.rail{grid-template-columns:repeat(3,minmax(0,1fr))}.main{padding-top:28px}.pl,.split{grid-template-columns:minmax(0,1fr)}.pl{gap:18px}}
 @media(max-width:600px){.hd h1{font-size:38px}.tabs{width:100%;margin-top:16px}.tabs a{padding:8px 8px;font-size:9px}.rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stg b,.due b{font-size:28px}.ticket{padding:16px}.goalbar{grid-template-columns:minmax(0,1fr)}.goalbar .goal{border-right:0;border-bottom:1px solid var(--line)}.goalbar .goal:last-child{border-bottom:0}.main h2{font-size:32px}}
+.privacybox{border:1px solid var(--line);margin-top:20px;padding:16px;background:var(--panel)}.privacybox h3{margin-top:0}.privacychoice{display:flex;align-items:flex-start;gap:10px;margin:12px 0}.privacychoice input{width:18px;height:18px;min-height:18px;margin-top:3px;flex:0 0 18px}.privacychoice span{font-size:13px}.dangerbtn{border-color:#b42318;color:#b42318;background:#fffefa}.dangerbtn:hover{background:#b42318!important;border-color:#b42318!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -210,10 +213,11 @@ let db=null,sampleFn=null,profRef=null,conCol=null,tgtRef=null,pending=false;
 const LK='coffee-chat-desk-v1';
 
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');S.profile=j.profile||null;S.contacts=j.contacts||{};S.targets=j.targets||null}catch(e){}}
-function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({profile:S.profile,contacts:S.contacts,targets:S.targets}))}catch(e){}}
+function saveLocal(){try{if(S.profile?.saveLocalData===false){localStorage.removeItem(LK);return}localStorage.setItem(LK,JSON.stringify({profile:S.profile,contacts:S.contacts,targets:S.targets}))}catch(e){}}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2600)}
 
 async function write(fn){
+  if(S.profile?.saveLocalData===false){saveLocal();return}
   if(S.mode!=='db'){saveLocal();return}
   try{await fn()}catch(e){
     if(e&&e.code==='invalid_argument'){S.mode='local';S.note='You can view this tool but not save to it, so your changes are kept in this browser only. Ask whoever shared it for Contributor access.';saveLocal();render()}
@@ -318,6 +322,7 @@ let tPicked=[];
 const normUrl=u=>{u=String(u||'').trim();if(!u)return '';if(/^http:\/\//i.test(u))u='https://'+u.slice(7);if(!/^https:\/\//i.test(u)&&/^(www\.)?[a-z0-9-]+\.[a-z]{2,}\//i.test(u))u='https://'+u;return /^https:\/\/[^\s"'<>]+$/i.test(u)?u:''};
 let samplePromise=null;
 function getSample(){
+  if(S.profile?.aiConsent!==true)return Promise.resolve(null);
   if(sampleFn)return Promise.resolve(sampleFn);
   const C=window.claude;if(!C||!C.use)return Promise.resolve(null);
   if(!samplePromise)samplePromise=C.use('sample').then(s=>{sampleFn=s;if(!s)samplePromise=null;return s}).catch(()=>{samplePromise=null;return null});
@@ -389,6 +394,10 @@ function vSetup(){const p=S.profile||{};
   <div><label for="p-days">Follow up after <small>(days with no reply)</small></label><input id="p-days" type="number" min="2" max="30" value="${esc(p.followDays||7)}"></div></div>
   ${f('p-voice','A message you have written before <small>(optional, so drafts sound like you)</small>',p.voice,'Paste any past outreach note or email',1)}
   <h3>Weekly goals</h3><div class="g2"><div><label for="p-outreach">Outreach messages</label><input id="p-outreach" type="number" min="1" max="100" value="${esc(p.outreachGoal||5)}"></div><div><label for="p-chats">Coffee chats</label><input id="p-chats" type="number" min="1" max="100" value="${esc(p.chatGoal||3)}"></div></div>
+  <div class="privacybox"><h3>Privacy & data</h3><p class="small muted">There are no analytics or tracking scripts. This notice applies to data entered into the tool.</p>
+  <label class="privacychoice" for="p-save"><input id="p-save" type="checkbox"${p.saveLocalData!==false?' checked':''}><span>Save my profile and contacts in this browser. Turn this off to keep data in memory only.</span></label>
+  <label class="privacychoice" for="p-ai"><input id="p-ai" type="checkbox"${p.aiConsent===true?' checked':''}><span>Allow profile details and contact notes to be sent to the Claude AI service for research and drafts. Nothing is sent without this permission.</span></label>
+  <div class="acts"><button class="dangerbtn" data-act="clearData">Clear all local data</button></div></div>
   <div class="acts"><button class="pri" data-act="saveProfile">Save profile</button></div></div>
   <div><h3>How it works</h3><ol class="small">
   <li><b>Find people.</b> Describe what you want and get target companies, job titles and search links. The tool never invents real people; you pick them from the searches.</li>
@@ -470,7 +479,7 @@ function vTicket(c){if(!c)return '';const r=c.research,d=c.drafts||{},n=daysSinc
 
 const ACT={
   saveProfile(){const v=id=>$('#'+id).value.trim();const first=!S.profile;
-    saveProfile({name:v('p-name'),schools:v('p-schools'),experience:v('p-exp'),background:v('p-bg'),interests:v('p-int'),tone:v('p-tone'),followDays:Math.min(30,Math.max(2,Number(v('p-days'))||7)),outreachGoal:Math.max(1,Number(v('p-outreach'))||5),chatGoal:Math.max(1,Number(v('p-chats'))||3),voice:v('p-voice')});
+    saveProfile({name:v('p-name'),schools:v('p-schools'),experience:v('p-exp'),background:v('p-bg'),interests:v('p-int'),tone:v('p-tone'),followDays:Math.min(30,Math.max(2,Number(v('p-days'))||7)),outreachGoal:Math.max(1,Number(v('p-outreach'))||5),chatGoal:Math.max(1,Number(v('p-chats'))||3),voice:v('p-voice'),saveLocalData:$('#p-save')?.checked!==false,aiConsent:$('#p-ai')?.checked===true});
     toast('Profile saved');if(first)location.hash='#find'},
   async targets(b){const goal=$('#goal').value.trim();S.goal=goal;if(!goal){toast('Describe what you are looking for first.');return}
     const r=await ask(`You help a job seeker plan networking coffee chats. Based on their profile and goal, suggest where to look for people to talk to.
@@ -556,6 +565,7 @@ Reply with only JSON: {"linkedin":"LinkedIn connection note, 300 characters or f
     const data=[cols.join(','),...list().map(c=>cols.map(k=>q(k==='tags'?(c.tags||[]).join('; '):c[k])).join(','))].join('\n');
     try{const dl=window.claude&&await window.claude.use('downloads');if(dl){await dl.save({filename:'coffee-chats.csv',data});return}}catch(e){if(e&&e.code==='cancelled')return}
     try{await navigator.clipboard.writeText(data);toast('CSV copied. Paste it into Excel or Sheets.')}catch(e){toast('Export is not available here.')}},
+  async clearData(b){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Click again to permanently clear';setTimeout(()=>{b.dataset.armed='';b.textContent='Clear all local data'},3000);return}localStorage.removeItem(LK);if(S.mode==='db'){try{await profRef.delete();if(tgtRef)await tgtRef.delete();for(const c of Object.values(S.contacts))await conCol.doc(c.id).delete()}catch(e){toast('Cleared this browser; some saved data could not be removed')}}S.profile=null;S.contacts={};S.targets=null;S.sel=null;S.search='';S.draft=blankDraft();picked=[];tPicked=[];render();toast('All local data cleared')},
   copy(b){const el=document.getElementById(b.dataset.src);if(!el)return;navigator.clipboard.writeText(el.value).then(()=>toast('Copied')).catch(()=>{el.select();toast('Press Ctrl or Cmd + C to copy')})}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b,e)}});
