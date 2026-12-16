@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coffee Chat Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool, calm and quick to scan
+   IDEA a café order rail: every contact is a ticket moving from research to a booked chat
+   PICTURE the pipeline rail in the espresso header, live counts per stage, follow-ups due in cherry red
+   COLOUR espresso #2b1a12 band, white ground, crema #d9a86c bars, coffee-cherry red accent
+   TYPE Hanken Grotesk 800 for titles + Hanken Grotesk text
+   LAYOUT header rail full width; pipeline = list left, ticket detail right; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16110e);--ink:light-dark(#1d1410,#f4ede7);--mute:light-dark(#6e6058,#b8aaa0);--line:light-dark(#e8dfd8,#3a2e27);--panel:light-dark(#fbf8f6,#1f1814);--esp:#2b1a12;--crema:#d9a86c;--cherry:light-dark(#c8102e,#ff6b7d);--ok:light-dark(#2f6b3a,#86d495)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Montserrat",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.top{background:var(--esp);color:#fbf1e7;padding-bottom:24px}
+.top .in,.main{max-width:1240px;margin:0 auto}
+.hd{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px}
+h1{font-family:"Cormorant Garamond","Times New Roman",serif;font-size:clamp(38px,5vw,58px);line-height:.9;letter-spacing:-.02em;margin:0;font-weight:500;text-transform:uppercase}
+.who{margin:6px 0 0;color:#e3cdb8}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs a{color:#fbf1e7;text-decoration:none;padding:10px 16px;border-radius:999px;border:1px solid #5a4032;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+.tabs a[aria-current=page]{background:#fbf1e7;color:var(--esp);border-color:#fbf1e7}
+.rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,1.2fr);gap:10px;margin-top:24px}
+.stg{border-top:3px solid #5a4032;padding-top:8px}
+.stg b{display:block;font-size:clamp(26px,3.4vw,40px);line-height:1;font-weight:800}
+.stg span{font-size:13px;color:#e3cdb8}
+.stg i{display:block;height:6px;background:#4a3428;border-radius:3px;margin-top:8px;overflow:hidden}
+.stg i em{display:block;height:100%;background:var(--crema)}
+.due{background:#fbf1e7;color:var(--esp);border-radius:10px;padding:10px 14px;border:0}
+.due b{color:#c8102e}
+.due span{color:#5a4032}
+.note{max-width:1240px;margin:16px auto 0;padding:10px 14px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+.main h2{font-size:26px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+.main h3{font-size:18px;margin:20px 0 6px}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+.col{max-width:720px}
+label{display:block;font-weight:700;font-size:13px;margin:14px 0 5px;letter-spacing:.01em}
+label small{font-weight:400;color:var(--mute)}
+input,textarea,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:8px;padding:10px 12px;min-height:44px}
+textarea{min-height:96px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--crema);outline-offset:1px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+button,.btn{font:inherit;font-weight:700;font-size:14px;letter-spacing:.005em;border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer;border:1px solid var(--ink);background:var(--bg);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.pri{background:var(--cherry);border-color:var(--cherry);color:#fff}
+button:hover{filter:brightness(.96)}
+button:disabled{opacity:.6;cursor:wait}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pl{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bar select{width:auto}
+.row{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px;margin-bottom:8px;font-weight:400;min-height:0}
+.row[aria-current=true]{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--cherry)}
+.row strong{font-size:17px}
+.row .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:13px;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--crema) 28%,transparent);white-space:nowrap}
+.chip.red{background:var(--cherry);color:#fff}
+.chip.ex{background:transparent;border:1px dashed var(--mute);color:var(--mute)}
+.ticket{border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.5vw,28px);background:var(--bg);position:sticky;top:12px}
+.ticket .alert{background:color-mix(in srgb,var(--cherry) 12%,transparent);border-left:4px solid var(--cherry);padding:8px 12px;border-radius:6px;margin-top:12px}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}
+.res ul{margin:4px 0 0;padding-left:18px}
+.fit{display:flex;align-items:center;gap:10px;margin-top:14px}
+.fit .dots{display:flex;gap:4px}
+.fit .dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}
+.fit .dots i.on{background:var(--cherry)}
+.dl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px}
+.dl label{margin:0}
+.dl button{padding:6px 14px;min-height:36px;font-size:14px}
+.cos{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px}
+.co{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel)}
+.co h4{margin:0;font-size:18px}
+.co p{margin:4px 0 8px;font-size:15px}
+.ttl{border-top:1px solid var(--line);padding:8px 0 0;margin-top:8px;font-size:14px}
+.ttl a{color:var(--cherry);font-weight:600;margin-right:12px;white-space:nowrap}
+.co button{margin-top:10px;padding:6px 14px;min-height:36px;font-size:14px}
+.cap{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel);margin-bottom:8px}
+.cap h4{margin:0 0 4px;font-size:17px}
+.drop{display:flex;align-items:center;justify-content:center;text-align:center;min-height:88px;border:2px dashed color-mix(in srgb,var(--ink) 30%,transparent);border-radius:12px;padding:14px;margin:12px 0 0;cursor:pointer;font-weight:600;background:var(--bg)}
+.drop.over,.drop:hover{border-color:var(--cherry);color:var(--cherry)}
+.qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}
+.qs ul{margin:4px 0 0;padding-left:18px}
+.qs li{margin-bottom:8px}
+.qt{margin:8px 0 0;font-weight:700;font-size:14px;color:var(--cherry)}
+.hook{display:block;font-size:13px;color:var(--mute)}
+.libox{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--panel)}
+.libox summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center}
+.libox[open] summary{margin-bottom:4px}
+.askbox{margin-top:22px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.askbox h3{margin:0 0 4px}
+.thread .qa{margin:12px 0}
+.uq{display:inline-block;margin:0;font-weight:600;background:color-mix(in srgb,var(--crema) 24%,transparent);padding:8px 12px;border-radius:12px 12px 12px 4px}
+.ua{white-space:pre-wrap;padding:8px 2px 0;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 10px}
+.chipb{min-height:36px;padding:6px 12px;font-size:14px;font-weight:600}
+.askrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.askrow textarea{min-height:64px}
+.linkb{border:0;background:none;padding:8px 0 0;min-height:0;color:var(--mute);font-weight:600;text-decoration:underline}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--esp);color:#fbf1e7;padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+
+.goalbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.goalbar .goal{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px 12px}.goalbar .goal b{display:block;font-size:20px}.goalbar .goal span{font-size:12px;color:var(--mute)}
+.searchbar{display:flex;gap:8px;align-items:center}.searchbar input{max-width:260px}.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.tagrow .chip{background:color-mix(in srgb,var(--crema) 20%,transparent)}
+.activity{border-left:3px solid var(--crema);padding-left:10px;margin:8px 0}.activity small{display:block;color:var(--mute)}
+.meetingbox{border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:14px;background:var(--panel)}
+@media(max-width:600px){.goalbar{grid-template-columns:minmax(0,1fr)}.searchbar{align-items:stretch}.searchbar input{max-width:none}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:900px){.pl,.split{grid-template-columns:minmax(0,1fr)}.ticket{position:static}.rail{grid-template-columns:repeat(3,minmax(0,1fr))}.due{grid-column:1/-1}}
+@media(max-width:600px){.g2,.res,.qs{grid-template-columns:minmax(0,1fr)}.tabs{width:100%}.tabs a{flex:1;justify-content:center;padding:10px}}
+
+/* Refined desk surface */
+:root{--bg:light-dark(#faf8f5,#17120f);--ink:light-dark(#251914,#f6efe8);--mute:light-dark(#75685f,#b6a79d);--line:light-dark(#e8dfd6,#3a3029);--panel:light-dark(#ffffff,#211915);--esp:#24150f;--crema:#dbad72}
+body{background:radial-gradient(circle at 92% 8%, light-dark(rgba(219,173,114,.09),rgba(219,173,114,.05)), transparent 260px), var(--bg)}
+.band{padding-inline:clamp(16px,5vw,72px)}
+.top{padding-top:24px;padding-bottom:18px;box-shadow:0 8px 28px rgba(36,21,15,.12)}
+.top .in,.main{max-width:1180px}
+.hd{align-items:center}.hd h1{font-family:"Cormorant Garamond","Times New Roman",serif;font-size:clamp(38px,5vw,58px);letter-spacing:-.02em}.who{margin-top:10px;font-size:11px;color:#cfcbbf}
+.tabs{gap:4px;padding:4px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.05)}
+.tabs a{border:0;border-radius:8px;padding:8px 13px;min-height:38px;font-size:14px}.tabs a[aria-current=page]{background:#f8f0e7;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.rail{margin-top:18px;gap:8px}.stg{border-top-color:rgba(255,255,255,.14);padding-top:7px}.stg b{font-size:clamp(22px,2.6vw,32px)}.stg span{font-size:12px}.stg i{height:4px;margin-top:7px}.due{border-radius:8px;padding:8px 12px}.due b{font-size:clamp(22px,2.6vw,32px)}
+.note{max-width:1180px;margin:10px auto 0;border-radius:8px}
+.main{padding-top:30px;padding-bottom:48px}.main h2{font-size:30px}.main h3{margin-top:18px}
+button,.btn{border-radius:8px;transition:background .15s,border-color .15s,transform .15s}.btn:hover,button:not(:disabled):hover{transform:translateY(-1px)}button.pri{background:var(--esp);border-color:var(--esp);color:#fff}button.pri:hover{background:#3a2419;border-color:#3a2419}
+input,textarea,select{border-radius:7px;border-color:var(--line);background:var(--panel);transition:border-color .15s,box-shadow .15s}input:focus,textarea:focus,select:focus{border-color:var(--crema);box-shadow:0 0 0 3px color-mix(in srgb,var(--crema) 18%,transparent);outline:none}
+label{font-size:13px;margin-top:12px}.g2{column-gap:14px}.acts{margin-top:14px}
+.pl{grid-template-columns:minmax(260px,4fr) minmax(420px,7fr);gap:20px}.bar{margin-bottom:10px}.bar select{height:40px;min-height:40px;padding-top:7px;padding-bottom:7px}
+.row{border-radius:8px;padding:13px 14px;margin-bottom:6px}.row[aria-current=true]{border-color:var(--crema);box-shadow:inset 3px 0 0 var(--cherry);background:color-mix(in srgb,var(--crema) 8%,var(--panel))}.row strong{font-size:16px}.chip{border-radius:6px;font-size:12px;padding:3px 7px}.chip.red{border-radius:6px}
+.ticket{border-radius:10px;padding:24px;box-shadow:0 12px 34px rgba(36,21,15,.07)}.ticket h2{font-size:26px}.ticket .alert{border-radius:7px}.libox{border-radius:8px}.libox summary{min-height:36px}.drop{border-radius:8px;min-height:72px}
+.askbox{border-radius:8px}.uq{border-radius:8px 8px 8px 3px}.chipb{border-radius:7px}.co,.cap{border-radius:8px}.co{background:var(--panel)}
+#toast{border-radius:8px;box-shadow:0 8px 24px rgba(36,21,15,.22)}
+@media(max-width:900px){.top{padding-top:18px}.rail{grid-template-columns:repeat(3,minmax(0,1fr))}.main{padding-top:24px}.pl,.split{grid-template-columns:minmax(0,1fr)}.pl{gap:16px}}
+@media(max-width:600px){.top .hd{align-items:start}.tabs{margin-top:4px}.rail{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:10px}.stg b,.due b{font-size:22px}.stg span{font-size:11px}.ticket{padding:16px}.main h2{font-size:26px}}
+
+/* Chanel-inspired editorial restyle */
+:root{color-scheme:light;--bg:#f7f5ef;--ink:#111111;--mute:#77736c;--line:#d8d4cb;--panel:#fffefa;--esp:#111111;--crema:#c8b98b;--cherry:#111111;--ok:#42684b}
+body{background:var(--bg)}
+.band{padding-inline:clamp(18px,5vw,68px)}
+.top{background:#111;color:#fff;padding-top:28px;padding-bottom:20px;box-shadow:none;border-bottom:1px solid #111}
+.top .in,.main{max-width:1180px}.hd{align-items:end}
+.hd h1{font-family:"Cormorant Garamond","Times New Roman",serif;font-size:clamp(38px,5vw,58px);font-weight:500;line-height:.9;letter-spacing:-.02em;text-transform:uppercase}
+.who{font-family:"Montserrat",sans-serif;color:#cfcbbf;font-size:11px;text-transform:uppercase;letter-spacing:.16em;margin-top:10px}
+.tabs{gap:0;padding:0;border:0;border-top:1px solid #5a5a5a;border-bottom:1px solid #5a5a5a;border-radius:0;background:none}
+.tabs a{border:0;border-radius:0;padding:9px 16px;min-height:40px;font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:#fff}.tabs a[aria-current=page]{background:#fff;color:#111;box-shadow:none}
+.rail{margin-top:22px;gap:14px}.stg{border-top:1px solid #6a6a6a;padding-top:9px}.stg b{font-family:"Cormorant Garamond","Times New Roman",serif;font-size:34px;font-weight:500}.stg span{color:#bdbbb3;font-size:9px;text-transform:uppercase;letter-spacing:.14em}.stg i{height:1px;border-radius:0;background:#454545}.stg i em{background:#fff}
+.due{background:#fff;color:#111;border:0;border-radius:0;padding:8px 12px}.due b{color:#111;font-family:"Cormorant Garamond","Times New Roman",serif}.due span{color:#77736c;font-size:9px;text-transform:uppercase;letter-spacing:.12em}
+.note{max-width:1180px;border:1px solid var(--line);border-radius:0;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.main{padding-top:36px;padding-bottom:56px}.main h2,.main h3{font-family:"Cormorant Garamond","Times New Roman",serif}.main h2{font-size:38px;font-weight:500;letter-spacing:-.02em}.main h3{font-size:24px;font-weight:500}
+.muted{color:var(--mute)}label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;margin-top:15px}
+input,textarea,select{border:1px solid #bdb8ad;border-radius:0;background:#fffefa;font-size:14px;box-shadow:none}input:focus,textarea:focus,select:focus{border-color:#111;box-shadow:0 0 0 1px #111;outline:none}
+button,.btn{border-radius:0;border:1px solid #111;background:#fffefa;color:#111;font-size:10px;text-transform:uppercase;letter-spacing:.12em;transition:background .15s,color .15s}button.pri{background:#111;border-color:#111;color:#fff}button.pri:hover,button:not(:disabled):hover,.btn:hover{background:#2b2b2b;border-color:#2b2b2b;color:#fff;transform:none}.linkb{border:0;color:#111;text-decoration:underline;text-underline-offset:3px}
+.goalbar{gap:0;border-top:1px solid #111;border-bottom:1px solid #111;margin-bottom:22px}.goalbar .goal{border:0;border-right:1px solid #d8d4cb;border-radius:0;padding:14px}.goalbar .goal:last-child{border-right:0}.goalbar .goal b{font-family:"Cormorant Garamond","Times New Roman",serif;font-size:28px;font-weight:500}.goalbar .goal span{font-size:9px;text-transform:uppercase;letter-spacing:.12em}
+.searchbar{border-bottom:1px solid var(--line);padding-bottom:10px}.searchbar input{border-radius:0}.bar select{border-radius:0}.pl{grid-template-columns:minmax(260px,4fr) minmax(420px,7fr);gap:24px}
+.row{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:15px 12px;margin-bottom:0}.row[aria-current=true]{border:1px solid #111;box-shadow:none;background:#fff;color:#111}.row strong{font-family:"Cormorant Garamond","Times New Roman",serif;font-size:22px;font-weight:600}.chip{border:1px solid #d8d4cb;border-radius:0;font-size:9px;text-transform:uppercase;letter-spacing:.08em;padding:3px 6px;background:transparent}.chip.red{background:#111;border-color:#111}.chip.ex{border-style:solid}
+.ticket{border:1px solid #111;border-radius:0;padding:28px;background:#fffefa;box-shadow:none}.ticket h2{font-family:"Cormorant Garamond","Times New Roman",serif;font-size:34px;font-weight:600}.ticket .alert{border:0;border-top:1px solid #111;border-bottom:1px solid #111;border-radius:0;background:transparent;padding:10px 0}.libox,.askbox,.meetingbox,.co,.cap{border:1px solid var(--line);border-radius:0;background:#fffefa}.libox summary{font-size:10px;text-transform:uppercase;letter-spacing:.12em}.drop{border:1px solid #aaa49a;border-radius:0;background:#fffefa}.drop.over,.drop:hover{border-color:#111;color:#111}
+.uq{border-radius:0;background:#f1eee6;font-size:12px}.chipb{border-radius:0}.fit .dots i{border-radius:0;width:12px;height:12px}.fit .dots i.on{background:#111}.activity{border-left:1px solid #111}.qt{color:#111;font-size:10px;text-transform:uppercase;letter-spacing:.12em}.hook{color:var(--mute)}
+#toast{border-radius:0;background:#111;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.1em}
+@media(max-width:900px){.top{padding-top:22px}.rail{grid-template-columns:repeat(3,minmax(0,1fr))}.main{padding-top:28px}.pl,.split{grid-template-columns:minmax(0,1fr)}.pl{gap:18px}}
+@media(max-width:600px){.hd h1{font-size:38px}.tabs{width:100%;margin-top:16px}.tabs a{padding:8px 8px;font-size:9px}.rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stg b,.due b{font-size:28px}.ticket{padding:16px}.goalbar{grid-template-columns:minmax(0,1fr)}.goalbar .goal{border-right:0;border-bottom:1px solid var(--line)}.goalbar .goal:last-child{border-bottom:0}.main h2{font-size:32px}}
+</style>
+</head>
+<body>
+<header class="top band">
+  <div class="in">
+    <div class="hd">
+      <div><h1>Coffee Chat Desk</h1><p class="who" id="who">Set up your profile to start.</p></div>
+      <nav class="tabs" aria-label="Sections"><a href="#setup">Your profile</a><a href="#find">Find people</a><a href="#pipeline">Pipeline</a></nav>
+    </div>
+    <div class="rail" id="rail" aria-label="Pipeline summary"></div>
+  </div>
+</header>
+<div id="note" class="note" hidden></div>
+<main class="band"><div class="main" id="view"><p class="muted">Opening your desk…</p></div></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>fmt(new Date());
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return fmt(d)};
+const daysSince=s=>{if(!s)return null;const p=String(s).split('-').map(Number);if(p.length<3||!p[0])return null;const t=new Date(p[0],p[1]-1,p[2]);const n=new Date();return Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-t)/864e5)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const STAGES=['To research','Ready to send','Sent','Replied','Chat booked','Done'];
+const TONES=['Warm and concise','Formal and polished','Casual and friendly','Direct and brief'];
+const blankDraft=()=>({name:'',title:'',company:'',url:'',email:'',source:'',notes:'',tags:'',raw:''});
+const S={mode:'loading',loaded:false,profile:null,contacts:{},targets:null,sel:null,note:'',filter:'All',search:'',goal:null,draft:blankDraft()};
+let picked=[],pdfReady=null;
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function pdfText(file){
+  const base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  if(!pdfReady)pdfReady=(async()=>{await loadScript(base+'pdf.min.js');await loadScript(base+'pdf.worker.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js'})().catch(e=>{pdfReady=null;throw e});
+  await pdfReady;
+  const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
+  let out='';for(let i=1;i<=Math.min(doc.numPages,8);i++){const tc=await (await doc.getPage(i)).getTextContent();out+=tc.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')+'\n'}
+  return out}
+let db=null,sampleFn=null,profRef=null,conCol=null,tgtRef=null,pending=false;
+const LK='coffee-chat-desk-v1';
+
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');S.profile=j.profile||null;S.contacts=j.contacts||{};S.targets=j.targets||null}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({profile:S.profile,contacts:S.contacts,targets:S.targets}))}catch(e){}}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2600)}
+
+async function write(fn){
+  if(S.mode!=='db'){saveLocal();return}
+  try{await fn()}catch(e){
+    if(e&&e.code==='invalid_argument'){S.mode='local';S.note='You can view this tool but not save to it, so your changes are kept in this browser only. Ask whoever shared it for Contributor access.';saveLocal();render()}
+    else toast('Could not save. Try again in a moment.');
+  }
+}
+async function saveProfile(p){S.profile=p;render();await write(()=>profRef.set(p))}
+async function saveTargets(t){S.targets=t;render();await write(()=>tgtRef.set(t))}
+async function saveContact(c){S.contacts={...S.contacts,[c.id]:c};render();await write(()=>conCol.doc(c.id).set(c))}
+async function delContact(id){const o={...S.contacts};delete o[id];S.contacts=o;if(S.sel===id)S.sel=null;render();await write(()=>conCol.doc(id).delete())}
+
+function isDue(c){const n=daysSince(c.sent);if(c.stage==='Sent'&&c.snoozeUntil&&today()<c.snoozeUntil)return false;return c.stage==='Sent'&&n!==null&&n>=Number(S.profile?.followDays||7)}
+function list(){const o=STAGES;return Object.values(S.contacts).sort((a,b)=>(isDue(b)-isDue(a))||(o.indexOf(a.stage)-o.indexOf(b.stage))||((b.fit||0)-(a.fit||0))||String(a.name).localeCompare(String(b.name)))}
+
+function profText(){const p=S.profile||{};return `Name: ${p.name||'(not given)'}
+School(s): ${p.schools||''}
+Past experience: ${p.experience||''}
+Background: ${p.background||''}
+What they are exploring: ${p.interests||''}
+Preferred tone: ${p.tone||TONES[0]}
+Writing sample to match: ${p.voice||'(none given)'}`}
+function conText(c){return `Name: ${c.name}
+LinkedIn URL (you cannot open it; it is only a reference): ${c.url||'none'}
+Title: ${c.title||''}
+Company: ${c.company||''}
+How the seeker found them / any shared tie: ${c.source||''}
+Notes and pasted profile text: ${String(c.notes||'').slice(0,6000)}`}
+
+const errText=e=>{const c=e&&e.code;return c==='not_granted'?'Allow Claude for this page to use the AI steps.':c==='rate_limited'?'Too many requests. Wait a minute and try again.':c==='invalid_json'?'That answer came back garbled. Try again.':c==='sampling_disabled'?'Claude is not available on this account.':c==='refused'?'Claude couldn’t answer that one. Try rephrasing.':'Something went wrong. Try again.'};
+let askFiles=[];
+const looksLikeProfile=q=>q.length>180&&/experience|education/i.test(q)&&/\b(19|20)\d\d\b/.test(q);
+async function absorbProfile(id,raw,files,btn){
+  const c=S.contacts[id];const P=await parseProfile(raw,files,btn);
+  if(!P||!P.notes){toast('I couldn’t find profile details in that. Try her LinkedIn PDF or a clearer screenshot.');return false}
+  const keep=String(c.notes||'').trim();
+  const c2={...S.contacts[id],name:P.name||c.name,title:P.title||c.title,company:P.company||c.company,source:c.source||P.tie,
+    notes:(keep&&keep.length<200&&!/experience:/i.test(keep)?keep+'\n\n':'')+P.notes};
+  const n=(P.notes.match(/\n- /g)||[]).length;
+  c2.chat=[...(c2.chat||[]),{q:files.length?'(Shared '+files.length+' profile '+(files.length>1?'files':'file')+')':'(Pasted profile text)',a:`Got it. I saved ${c2.name.split(' ')[0]}'s background to this contact (${n} roles and schools). Updating the fit score, shared ties, questions and drafts now. Ask me anything about her once that finishes.`}].slice(-12);
+  await saveContact(c2);prep(id);return true}
+async function askAbout(q,files){
+  files=files||[];const id=S.sel,c=S.contacts[id];if(!c||S.asking||(!q&&!files.length))return;
+  if(files.length||looksLikeProfile(q)){const btn=document.querySelector('[data-act=ask]')||document.createElement('button');
+    askFiles=[];const el=$('#ask-in');if(el)el.value='';
+    await absorbProfile(id,files.length?q:q,files,btn);return}
+  const s=await getSample();if(!s){toast('AI is not available in this view. Open the link at claude.ai while signed in.');return}
+  S.asking={id,q,text:''};render();document.getElementById('live')?.scrollIntoView({behavior:'smooth',block:'center'});
+  const hist=(c.chat||[]).slice(-6).map(m=>`Q: ${m.q}\nA: ${m.a}`).join('\n\n');
+  const prompt=`You are helping a job seeker prepare for a coffee chat with the contact below. Answer the seeker's latest question directly and concisely: under 150 words unless they ask for more, plain text, short "- " bullets where helpful, no headings.
+Rules: use only the facts given about the contact; never invent their employers, schools, posts or opinions. If something isn't known, say so and say how to find out. You cannot open links. If there is little or no background on the contact, say that in one line and tell the seeker to paste their LinkedIn profile text or a screenshot right into this chat box, then still answer as well as you can from their title and company. If asked for more questions, make each one specific to a named detail, never generic. If asked to rewrite a draft, give only the new draft; keep LinkedIn notes to 300 characters or fewer.
+SEEKER PROFILE:
+${profText()}
+CONTACT:
+${conText(c)}
+RESEARCH: ${JSON.stringify(c.research||{})}
+DRAFTS: ${JSON.stringify(c.drafts||{})}
+${hist?'EARLIER QUESTIONS IN THIS CONVERSATION:\n'+hist+'\n':''}
+LATEST QUESTION: ${q}`;
+  try{
+    const {text}=await s(prompt,{cache:false,onText:({text})=>{if(S.asking)S.asking.text=text;const el=document.getElementById('live');if(el)el.textContent=text}});
+    const c2={...(S.contacts[id]||c)};c2.chat=[...(c2.chat||[]),{q,a:String(text).trim()}].slice(-12);S.asking=null;saveContact(c2);
+  }catch(e){S.asking=null;render();if(e&&e.code!=='cancelled')toast(errText(e))}
+}
+function vAsk(c){
+  const fn=String(c.name||'').split(' ')[0]||'them',live=S.asking&&S.asking.id===c.id,busyAsk=!!S.asking,chat=c.chat||[];
+  const chips=['More questions about their career moves','What should I avoid bringing up?','How should I open the call?','Make the LinkedIn note more casual'];
+  return `<div class="askbox"><h3>Ask about ${esc(fn)}</h3><p class="small muted" style="margin:0">Follow-up questions use your profile, their background, the research and the drafts.</p>
+  <div class="thread">${chat.map(m=>`<div class="qa"><p class="uq">${esc(m.q)}</p><div class="ua">${esc(m.a)}</div></div>`).join('')}${live?`<div class="qa"><p class="uq">${esc(S.asking.q)}</p><div class="ua" id="live">${esc(S.asking.text||'Thinking…')}</div></div>`:''}</div>
+  <div class="chips">${chips.map(t=>`<button class="chipb" data-act="askChip" data-q="${esc(t)}"${busyAsk?' disabled':''}>${esc(t)}</button>`).join('')}</div>
+  <div class="askrow"><textarea id="ask-in" placeholder="Ask anything, or paste their LinkedIn profile text or a screenshot here"></textarea><button class="pri" data-act="ask"${busyAsk?' disabled':''}>Ask</button></div>
+  <p class="small" style="margin:6px 0 0"><label class="linkb" for="ask-file" style="display:inline;cursor:pointer">Attach profile PDF or screenshots</label><input id="ask-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" multiple hidden> <span id="ask-files" class="muted">${esc(askFiles.map(f=>f.name).join(', '))}</span></p>
+  ${chat.length&&!live?'<button class="linkb" data-act="clearChat">Clear conversation</button>':''}</div>`}
+async function parseProfile(raw,files,b){
+    const pdfs=files.filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name)),imgs=files.filter(f=>/^image\//.test(f.type));
+    raw=String(raw||'').trim();if(!raw&&!pdfs.length&&!imgs.length){toast('Add a profile PDF, screenshots or pasted text first.');return null}
+    let text=raw;
+    if(pdfs.length){const old=b.textContent;b.disabled=true;b.textContent='Reading PDF…';
+      try{for(const f of pdfs)text+='\n'+await pdfText(f)}catch(e){toast('Could not read that PDF. Try screenshots or pasted text.')}
+      b.disabled=false;b.textContent=old}
+    let extra={};
+    if(imgs.length){const lim=sampleFn&&sampleFn.limits?await sampleFn.limits().catch(()=>null):null;
+      if(lim&&lim.images)extra.images=imgs.slice(0,lim.images.maxCount);else if(!text.trim()){toast('Screenshots aren’t supported here. Use the PDF or pasted text.');return null}}
+    if(!text.trim()&&!extra.images)return null;
+    const r=await ask(`Extract a clean professional profile of ONE person from this LinkedIn profile (text and/or screenshots). Ignore navigation, ads, "People also viewed", recommendations from others and anyone else's names. Only include facts that appear; never guess. Then compare with the job seeker below to name the strongest real overlap.
+JOB SEEKER:
+${profText()}
+PROFILE TEXT:
+${text.slice(0,20000)||'(see screenshots)'}
+Reply with only JSON: {"name":"","title":"current title","company":"current company","location":"","headline":"","about":"2-3 sentence summary of their About section, or empty","experience":[{"title":"","company":"","dates":""}],"education":[{"school":"","degree":"","dates":""}],"other":["volunteering, interests, posts, skills or groups worth mentioning in an intro"],"sharedTie":"short phrase on the strongest real overlap with the job seeker (same school, same past employer, similar career move), or empty"}`,b,extra);
+    if(!r||typeof r!=='object')return null;
+
+    const s=x=>String(x??'').trim(),L=[];
+    if(s(r.headline))L.push('Headline: '+s(r.headline));
+    if(s(r.location))L.push('Location: '+s(r.location));
+    if(s(r.about))L.push('About: '+s(r.about));
+    const ex=(Array.isArray(r.experience)?r.experience:[]).slice(0,8),ed=(Array.isArray(r.education)?r.education:[]).slice(0,5);
+    if(ex.length)L.push('Experience:\n'+ex.map(x=>'- '+[s(x?.title),s(x?.company)].filter(Boolean).join(', ')+(s(x?.dates)?` (${s(x.dates)})`:'')).join('\n'));
+    if(ed.length)L.push('Education:\n'+ed.map(x=>'- '+[s(x?.school),s(x?.degree)].filter(Boolean).join(', ')+(s(x?.dates)?` (${s(x.dates)})`:'')).join('\n'));
+    const ot=arr(r.other,6);if(ot.length)L.push('Also notable: '+ot.join('; '));
+    return {name:s(r.name),title:s(r.title),company:s(r.company),tie:s(r.sharedTie),notes:L.join('\n\n')}}
+let tPicked=[];
+const normUrl=u=>{u=String(u||'').trim();if(!u)return '';if(/^http:\/\//i.test(u))u='https://'+u.slice(7);if(!/^https:\/\//i.test(u)&&/^(www\.)?[a-z0-9-]+\.[a-z]{2,}\//i.test(u))u='https://'+u;return /^https:\/\/[^\s"'<>]+$/i.test(u)?u:''};
+let samplePromise=null;
+function getSample(){
+  if(sampleFn)return Promise.resolve(sampleFn);
+  const C=window.claude;if(!C||!C.use)return Promise.resolve(null);
+  if(!samplePromise)samplePromise=C.use('sample').then(s=>{sampleFn=s;if(!s)samplePromise=null;return s}).catch(()=>{samplePromise=null;return null});
+  return samplePromise}
+async function ask(prompt,btn,extra){
+  if(!sampleFn){const old=btn.textContent;btn.disabled=true;btn.textContent='Connecting…';await getSample();btn.disabled=false;btn.textContent=old}
+  if(!sampleFn){toast('AI is not available in this view. Open the link at claude.ai while signed in, not as a standalone full-page tab.');return null}
+  const old=btn.textContent;btn.disabled=true;btn.textContent='Thinking…';
+  try{return await sampleFn.json(prompt,{cache:false,...(extra||{})})}
+  catch(e){toast(errText(e));return null}
+  finally{btn.disabled=false;btn.textContent=old}
+}
+const busy=new Set();
+async function prep(id){
+  const c=S.contacts[id];if(!c||busy.has(id))return;busy.add(id);render();
+  const dummy=document.createElement('button');
+  const r=await ask(`You help a job seeker request a coffee chat. Research the contact, then write the outreach.
+Rules: use ONLY the contact information below for facts about this person; never invent their employers, schools or posts. General knowledge about the company is fine but keep it brief and say "generally". Match the seeker's tone and writing sample. Say specifically why this person. One clear ask for a 15–20 minute call. No flattery clichés, no bracketed placeholders.
+SEEKER PROFILE:
+${profText()}
+CONTACT:
+${conText(c)}
+QUESTIONS: write 8 questions a sharp MBA student would ask this specific person, 2 in each theme: "Their path", "Their role now", "Company & industry", "Your move". Each question must hang on a specific detail from the contact info (a past employer, a career switch, a team, a launch, a post, a date) or from the seeker's background, and name that detail. Ban generic questions anyone could ask anyone, such as "what does a typical day look like", "how did you get into this role", "what advice would you give", "what do you like most about your job", "what skills matter most". Ask instead about decisions, trade-offs, surprises, what they would do differently, how things actually work inside their company, and how someone with the seeker's exact background would be seen. If the contact info is thin, anchor on their title, company and the seeker's background, and still be specific. Keep each question under 30 words.
+Reply with only JSON: {"fit":1-5 integer for how useful this chat is for the seeker's goals,"fitWhy":"one sentence","sharedTies":["real overlaps, or empty"],"talkingPoints":["3 specific openers, each naming a real detail about them"],"questions":[{"theme":"Their path | Their role now | Company & industry | Your move","q":"the question","hook":"the detail it builds on, under 8 words"}],"unknowns":["things to verify before sending"],"linkedin":"LinkedIn connection note, 300 characters or fewer including spaces","subject":"email subject, under 8 words","email":"email body under 120 words, signed with the seeker's first name","followup":"follow-up for no reply after a week, under 60 words"}`,dummy);
+  busy.delete(id);
+  if(!r){render();return}
+  const c2={...(S.contacts[id]||c)};c2.fit=Math.min(5,Math.max(1,Math.round(Number(r.fit)||3)));
+  c2.research={fitWhy:String(r.fitWhy||''),sharedTies:arr(r.sharedTies,5),talkingPoints:arr(r.talkingPoints,4),questions:qList(r.questions),unknowns:arr(r.unknowns,4)};
+  let li=String(r.linkedin||'').trim();if(li.length>300){const cut=li.slice(0,300);li=cut.slice(0,Math.max(cut.lastIndexOf('. ')+1,cut.lastIndexOf(' ')))}
+  c2.drafts={linkedin:li,subject:String(r.subject||''),email:String(r.email||''),followup:String(r.followup||'')};
+  if(c2.stage==='To research')c2.stage='Ready to send';
+  saveContact(c2);toast('Intro ready for '+c2.name)}
+const qList=x=>(Array.isArray(x)?x:[]).slice(0,10).map(v=>typeof v==='string'?{q:v}:{theme:String(v?.theme||''),q:String(v?.q||''),hook:String(v?.hook||'')}).filter(v=>v.q);
+const arr=(x,n)=>(Array.isArray(x)?x:[]).map(v=>String(v)).filter(Boolean).slice(0,n);
+
+function links(co,title){const sch=String(S.profile?.schools||'').split(/[,;\n]/)[0].trim();
+  return {li:'https://www.linkedin.com/search/results/people/?keywords='+encodeURIComponent([title,co,sch].filter(Boolean).join(' ')),
+    g:'https://www.google.com/search?q='+encodeURIComponent(`site:linkedin.com/in "${co}" "${title}"`)}}
+
+function renderTop(){
+  const p=S.profile;$('#who').textContent=p&&p.name?`${p.name}'s networking desk`:'Set up your profile to start.';
+  const cs=Object.values(S.contacts),mx=Math.max(1,...STAGES.map(s=>cs.filter(c=>c.stage===s).length));
+  const due=cs.filter(isDue).length;
+  $('#rail').innerHTML=STAGES.map(s=>{const n=cs.filter(c=>c.stage===s).length;return `<div class="stg"><b>${n}</b><span>${esc(s)}</span><i><em style="width:${Math.round(n/mx*100)}%"></em></i></div>`}).join('')+
+    `<div class="stg due"><b>${due}</b><span>${due===1?'follow-up due':'follow-ups due'}</span></div>`;
+  const note=S.note||(S.mode==='local'?'Saved in this browser only. Open this page in Claude to keep your desk across devices.':'');
+  $('#note').hidden=!note;$('#note').textContent=note;
+}
+function view(){const h=location.hash.slice(1);return ['setup','find','pipeline'].includes(h)?h:(S.profile?'pipeline':'setup')}
+function render(){
+  pending=false;renderTop();const v=view();
+  document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
+  if(S.mode==='loading'||(S.mode==='db'&&!S.loaded)){$('#view').innerHTML='<p class="muted">Opening your desk…</p>';return}
+  $('#view').innerHTML=v==='setup'?vSetup():v==='find'?vFind():vPipe();
+}
+function softRender(){const a=document.activeElement;if(a&&a.closest&&a.closest('#view')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){pending=true;return}render()}
+document.addEventListener('focusout',()=>{if(pending)setTimeout(()=>{if(pending)softRender()},250)});
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+
+function vSetup(){const p=S.profile||{};
+  const f=(id,l,v,ph,ta)=>`<label for="${id}">${l}</label>`+(ta?`<textarea id="${id}" placeholder="${esc(ph)}">${esc(v)}</textarea>`:`<input id="${id}" value="${esc(v)}" placeholder="${esc(ph)}">`);
+  return `<div class="split"><div class="col">
+  <h2>Your profile</h2><p class="muted">Everything the tool suggests and writes is tailored to this. It's private to you: each person who opens this tool sets up their own.</p>
+  <div class="g2">${f('p-name','Your name',p.name,'Alex Rivera')}${f('p-schools','School(s)',p.schools,'Columbia Business School, UChicago')}</div>
+  ${f('p-exp','Past experience',p.experience,'5 years in investment banking; summer at a consumer startup')}
+  ${f('p-bg','Short background',p.background,'What you have done and why you are making a move, in 2–3 lines',1)}
+  ${f('p-int','What you are exploring',p.interests,'Industries, roles, cities or companies. "Not sure yet" is fine: list a few directions.',1)}
+  <div class="g2"><div><label for="p-tone">Tone</label><select id="p-tone">${TONES.map(t=>`<option${t===(p.tone||TONES[0])?' selected':''}>${t}</option>`).join('')}</select></div>
+  <div><label for="p-days">Follow up after <small>(days with no reply)</small></label><input id="p-days" type="number" min="2" max="30" value="${esc(p.followDays||7)}"></div></div>
+  ${f('p-voice','A message you have written before <small>(optional, so drafts sound like you)</small>',p.voice,'Paste any past outreach note or email',1)}
+  <h3>Weekly goals</h3><div class="g2"><div><label for="p-outreach">Outreach messages</label><input id="p-outreach" type="number" min="1" max="100" value="${esc(p.outreachGoal||5)}"></div><div><label for="p-chats">Coffee chats</label><input id="p-chats" type="number" min="1" max="100" value="${esc(p.chatGoal||3)}"></div></div>
+  <div class="acts"><button class="pri" data-act="saveProfile">Save profile</button></div></div>
+  <div><h3>How it works</h3><ol class="small">
+  <li><b>Find people.</b> Describe what you want and get target companies, job titles and search links. The tool never invents real people; you pick them from the searches.</li>
+  <li><b>Add who you find.</b> Paste their title and any profile text you can see.</li>
+  <li><b>Research and score.</b> AI finds shared ties, talking points and questions, and rates fit from 1 to 5.</li>
+  <li><b>Draft.</b> A LinkedIn note, an email and a follow-up in your voice. You edit and send them yourself.</li>
+  <li><b>Ask follow-ups.</b> Ask anything about a contact, like more questions on one topic or a rewrite of a draft.</li>
+  <li><b>Track.</b> Move each person through the pipeline. Follow-ups show up in red when they're due.</li></ol>
+  <p class="small muted">AI steps use your own Claude account, and Claude asks you once to allow them.</p>
+  ${Object.values(S.contacts).some(c=>c.example)?'':'<div class="acts"><button data-act="examples">See a worked example</button></div>'}</div></div>`}
+
+function vFind(){const D=S.draft,t=S.targets,goal=S.goal??(t?.goal||S.profile?.interests||'');
+  const cos=t&&t.companies?t.companies.map(c=>`<div class="co"><h4>${esc(c.name)}</h4><p>${esc(c.why)}</p>${(c.titles||[]).map(ti=>{const L=links(c.name,ti);return `<div class="ttl">${esc(ti)}<br><a href="${L.li}" target="_blank" rel="noopener">LinkedIn search</a><a href="${L.g}" target="_blank" rel="noopener">Google search</a></div>`}).join('')}<button data-act="prefill" data-co="${esc(c.name)}">Add someone here</button></div>`).join(''):'';
+  return `<div class="col"><h2>Find people</h2><label for="goal">What are you looking for?</label>
+  <textarea id="goal" placeholder="e.g. Product marketing roles at consumer tech companies in NYC, ideally people who came from finance">${esc(goal)}</textarea>
+  <div class="acts"><button class="pri" data-act="targets">${t?'Suggest again':'Suggest targets'}</button></div></div>
+  ${t?`<h3>Strategy</h3><p class="col">${esc(t.summary)}</p>${t.angles?.length?`<p class="small"><b>Prioritise:</b> ${t.angles.map(esc).join(' · ')}</p>`:''}<div class="cos">${cos}</div><p class="small muted">Search links open LinkedIn or Google in a new tab. LinkedIn searches include your first school, to surface alumni.</p>`:''}
+  <div id="add" class="col"><h3>Add a person</h3>
+  <div class="cap"><h4>Fill in from their LinkedIn</h4>
+  <p class="small muted">On their profile, click <b>More → Save to PDF</b>, then drop the file here. Screenshots of the profile or copied profile text work too.</p>
+  <label class="drop" id="drop" for="a-file"><input id="a-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" multiple hidden><span>${picked.length?esc(picked.map(f=>f.name).join(', ')):'Drop a profile PDF or screenshots, or click to choose'}</span></label>
+  <label for="a-raw">Or paste profile text</label><textarea id="a-raw" data-a="raw" style="min-height:64px">${esc(D.raw)}</textarea>
+  <div class="acts" style="margin-top:10px"><button class="pri" data-act="readProfile">Read profile and fill in</button>${picked.length||D.raw?'<button data-act="clearPick">Clear</button>':''}</div></div>
+  <div class="g2"><div><label for="a-name">Name</label><input id="a-name" data-a="name" value="${esc(D.name)}"></div><div><label for="a-title">Title</label><input id="a-title" data-a="title" value="${esc(D.title)}"></div>
+  <div><label for="a-co">Company</label><input id="a-co" data-a="company" value="${esc(D.company)}"></div><div><label for="a-tags">Tags <small>(comma separated)</small></label><input id="a-tags" data-a="tags" value="${esc(D.tags||'')}" placeholder="alumni, hiring, product"></div>
+  <div><label for="a-url">LinkedIn URL</label><input id="a-url" data-a="url" value="${esc(D.url)}" placeholder="https://www.linkedin.com/in/…"></div>
+  <div><label for="a-email">Email <small>(if known)</small></label><input id="a-email" data-a="email" type="email" value="${esc(D.email)}"></div><div><label for="a-src">Shared tie or how you found them</label><input id="a-src" data-a="source" value="${esc(D.source)}" placeholder="Alumni directory, same past firm…"></div></div>
+  <label for="a-notes">Background <small>(filled in from the profile; edit freely. The AI only uses facts written here.)</small></label><textarea id="a-notes" data-a="notes" style="min-height:160px">${esc(D.notes)}</textarea>
+  <div class="acts"><button class="pri" data-act="add">Add to pipeline</button></div></div>`}
+
+function vPipe(){const all=list();
+  if(!all.length)return `<div class="empty"><h2>No one in your pipeline yet</h2><p class="muted">Find people to reach out to, or load three made-up contacts to see how it works.</p><div class="acts" style="justify-content:center"><a class="btn" href="#find">Find people</a><button data-act="examples">Load example contacts</button></div></div>`;
+  const query=S.search.trim().toLowerCase();
+  const rows=all.filter(c=>(S.filter==='All'||(S.filter==='Due'?isDue(c):c.stage===S.filter))&&(!query||[c.name,c.title,c.company,c.source,c.notes,...(c.tags||[])].join(' ').toLowerCase().includes(query)));
+  if(!S.sel||!S.contacts[S.sel])S.sel=all[0].id;
+  const outreachWeek=Object.values(S.contacts).filter(c=>c.sent&&daysSince(c.sent)>=0&&daysSince(c.sent)<7).length;
+  const chatsWeek=Object.values(S.contacts).filter(c=>c.stage==='Chat booked'&&c.chatDate&&daysSince(c.chatDate)<=0&&daysSince(c.chatDate)>=-7).length;
+  const pg=S.profile||{};
+  return `<div class="goalbar"><div class="goal"><b>${outreachWeek}/${esc(pg.outreachGoal||5)}</b><span>outreach this week</span></div><div class="goal"><b>${chatsWeek}/${esc(pg.chatGoal||3)}</b><span>chats this week</span></div><div class="goal"><b>${Object.values(S.contacts).filter(isDue).length}</b><span>follow-ups due</span></div></div>
+  <div class="pl"><section><div class="searchbar"><input id="search" type="search" placeholder="Search name, company or tags" value="${esc(S.search)}"><select id="flt" aria-label="Filter stage">${['All','Due',...STAGES].map(s=>`<option value="${s}"${s===S.filter?' selected':''}>${s==='Due'?'Follow-ups due':s}</option>`).join('')}</select></div><div class="bar"><a class="btn" href="#find">+ Add</a><button data-act="export">Export CSV</button></div>
+  ${rows.map(c=>`<button class="row" data-act="open" data-id="${esc(c.id)}" aria-current="${c.id===S.sel}"><strong>${esc(c.name)}</strong><br><span class="small muted">${esc([c.title,c.company].filter(Boolean).join(' · '))}</span><span class="meta"><span class="chip">${esc(c.stage)}</span>${c.fit?`<span class="chip">Fit ${esc(c.fit)}/5</span>`:''}${busy.has(c.id)?'<span class="chip">Writing…</span>':''}${isDue(c)?'<span class="chip red">Follow up</span>':''}${c.example?'<span class="chip ex">Example</span>':''}</span></button>`).join('')+(all.some(c=>c.example)?'<button class="row" data-act="clearEx" style="text-align:center;color:var(--mute)">Remove example contacts</button>':'')||'<p class="muted">Nobody in this stage.</p>'}
+  </section><section>${vTicket(S.contacts[S.sel])}</section></div>`}
+
+function vQs(list){const qs=qList(list);if(!qs.length)return '';const th=[];qs.forEach(x=>{const t=x.theme||'Questions';if(!th.includes(t))th.push(t)});
+  return `<h3>Questions to ask (${qs.length})</h3><div class="qs">${th.map(t=>`<div><p class="qt">${esc(t)}</p><ul>${qs.filter(x=>(x.theme||'Questions')===t).map(x=>`<li>${esc(x.q)}${x.hook?`<span class="hook">Builds on: ${esc(x.hook)}</span>`:''}</li>`).join('')}</ul></div>`).join('')}</div>`}
+function vTicket(c){if(!c)return '';const r=c.research,d=c.drafts||{},n=daysSince(c.sent);
+  const exNote=c.example?'<p class="small" style="margin:0 0 8px"><span class="chip ex">Example</span> Made-up contact showing what the research and drafts look like.</p>':'';
+  const ul=(h,a)=>a&&a.length?`<div><h3>${h}</h3><ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
+  const url=normUrl(c.url);const thin=String(c.notes||'').trim().length<120;
+  return `<div class="ticket" id="ticket">${exNote}<h2>${esc(c.name)}</h2><p class="muted" style="margin:0">${esc([c.title,c.company].filter(Boolean).join(' · '))}</p>${url?`<p class="small" style="margin:4px 0 0"><a href="${esc(url)}" target="_blank" rel="noopener">Open LinkedIn profile</a> <button class="linkb" data-act="copyUrl" style="padding:0 0 0 8px">Copy link</button></p>`:''}
+  <details class="libox"${thin?' open':''}><summary>${thin?'Add their background: fill in from LinkedIn':'Update from LinkedIn'}</summary>
+  <p class="small muted">The AI can’t open LinkedIn links. On their profile click <b>More, then Save to PDF</b>, and drop the file here. Screenshots or copied profile text work too.</p>
+  <label class="drop" id="t-drop" for="t-file"><input id="t-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" multiple hidden><span>${tPicked.length?esc(tPicked.map(f=>f.name).join(', ')):'Drop a profile PDF or screenshots, or click to choose'}</span></label>
+  <label for="t-raw">Or paste profile text</label><textarea id="t-raw" style="min-height:60px"></textarea>
+  <div class="acts" style="margin-top:10px"><button class="pri" data-act="updateFromLi">Read profile and update research</button></div></details>
+  ${isDue(c)?`<div class="alert">It's been ${n} days since you reached out. A follow-up draft is below. <button class="linkb" data-act="snooze" style="color:var(--cherry);margin-left:8px">Snooze 3 days</button></div>`:''}
+  <div class="g2"><div><label for="t-name">Name</label><input id="t-name" data-f="name" value="${esc(c.name||'')}"></div><div><label for="t-title">Title</label><input id="t-title" data-f="title" value="${esc(c.title||'')}"></div>
+  <div><label for="t-co">Company</label><input id="t-co" data-f="company" value="${esc(c.company||'')}"></div><div><label for="t-stage">Stage</label><select id="t-stage" data-f="stage">${STAGES.map(s=>`<option${s===c.stage?' selected':''}>${s}</option>`).join('')}</select></div>
+  <div><label for="t-sent">Reached out on</label><input id="t-sent" type="date" data-f="sent" value="${esc(c.sent||'')}"></div>
+  <div><label for="t-email">Email</label><input id="t-email" data-f="email" value="${esc(c.email||'')}"></div>
+  <div><label for="t-src">Shared tie</label><input id="t-src" data-f="source" value="${esc(c.source||'')}"></div></div>
+  <label for="t-url">LinkedIn URL</label><input id="t-url" data-f="url" value="${esc(c.url||'')}" placeholder="https://www.linkedin.com/in/…">
+  <label for="t-notes">Notes and profile text</label><textarea id="t-notes" data-f="notes">${esc(c.notes||'')}</textarea>
+  <label for="t-tags">Tags <small>(comma separated)</small></label><input id="t-tags" data-f="tagsText" value="${esc((c.tags||[]).join(', '))}" placeholder="alumni, hiring, product">
+  ${c.tags?.length?`<div class="tagrow">${c.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>`:''}
+  <div class="meetingbox"><h3 style="margin-top:0">Chat plan</h3><div class="acts" style="margin:0 0 10px"><button class="pri" data-act="prepBrief">Build pre-call brief</button></div>${c.prepBrief?`<div class="activity"><small>Pre-call brief</small>${esc(c.prepBrief)}</div>`:''}
+  <div class="g2"><div><label for="t-chat-date">Meeting date</label><input id="t-chat-date" type="date" data-f="chatDate" value="${esc(c.chatDate||'')}"></div><div><label for="t-chat-time">Meeting time</label><input id="t-chat-time" type="time" data-f="chatTime" value="${esc(c.chatTime||'')}" ></div></div><div class="acts"><button data-act="bookChat">Mark chat booked</button><button data-act="calendar">Add to calendar</button></div><label for="t-goals">My goal for this chat</label><textarea id="t-goals" data-f="chatGoal" style="min-height:72px" placeholder="What do I want to learn or decide?">${esc(c.chatGoal||'')}</textarea><label for="t-meeting-notes">Post-chat notes</label><textarea id="t-meeting-notes" data-f="meetingNotes" style="min-height:96px" placeholder="Key takeaways, follow-ups and next steps">${esc(c.meetingNotes||'')}</textarea></div>
+  ${c.sequence?.length?`<details class="libox"><summary>Activity history</summary>${c.sequence.slice().reverse().map(x=>`<div class="activity"><small>${esc(x.date)}</small>${esc(x.action)}</div>`).join('')}</details>`:''}
+  ${busy.has(c.id)?'<div class="alert" style="border-color:var(--crema);background:color-mix(in srgb,var(--crema) 18%,transparent)">Researching and writing your intro…</div>':''}
+  <div class="acts">${!r&&!c.drafts?'<button class="pri" data-act="prepNow">Research & write intro</button>':`<button data-act="research">Re-research</button><button class="pri" data-act="draft">Redraft</button>`}${c.stage==='Sent'?'<button data-act="reply">Got a reply</button>':'<button data-act="sent">Mark sent today</button>'}<button data-act="del">Delete</button></div>
+  ${r?`<div class="fit"><span class="dots">${[1,2,3,4,5].map(i=>`<i class="${i<=(c.fit||0)?'on':''}"></i>`).join('')}</span><b>Fit ${esc(c.fit||'?')}/5</b></div><p class="small">${esc(r.fitWhy)}</p>
+  <div class="res">${ul('Shared ties',r.sharedTies)}${ul('Talking points',r.talkingPoints)}${ul('Check before sending',r.unknowns)}</div>${vQs(r.questions)}`:''}
+  ${vAsk(c)}
+  ${c.drafts?`<div class="dl"><label for="d-linkedin">LinkedIn note <small id="lc">${String(d.linkedin||'').length}/300</small></label><button data-act="copy" data-src="d-linkedin">Copy</button></div><textarea id="d-linkedin" data-d="linkedin">${esc(d.linkedin)}</textarea>
+  <div class="dl"><label for="d-subject">Email subject</label><button data-act="copy" data-src="d-subject">Copy</button></div><input id="d-subject" data-d="subject" value="${esc(d.subject)}">
+  <div class="dl"><label for="d-email">Email</label><button data-act="copy" data-src="d-email">Copy</button></div><textarea id="d-email" data-d="email" style="min-height:200px">${esc(d.email)}</textarea>
+  <div class="dl"><label for="d-follow">Follow-up</label><button data-act="copy" data-src="d-follow">Copy</button></div><textarea id="d-follow" data-d="followup">${esc(d.followup)}</textarea>
+  <p class="small muted">Drafts are yours to edit. Nothing is sent automatically.</p>`:''}</div>`}
+
+const ACT={
+  saveProfile(){const v=id=>$('#'+id).value.trim();const first=!S.profile;
+    saveProfile({name:v('p-name'),schools:v('p-schools'),experience:v('p-exp'),background:v('p-bg'),interests:v('p-int'),tone:v('p-tone'),followDays:Math.min(30,Math.max(2,Number(v('p-days'))||7)),outreachGoal:Math.max(1,Number(v('p-outreach'))||5),chatGoal:Math.max(1,Number(v('p-chats'))||3),voice:v('p-voice')});
+    toast('Profile saved');if(first)location.hash='#find'},
+  async targets(b){const goal=$('#goal').value.trim();S.goal=goal;if(!goal){toast('Describe what you are looking for first.');return}
+    const r=await ask(`You help a job seeker plan networking coffee chats. Based on their profile and goal, suggest where to look for people to talk to.
+Rules: never name specific individuals. Suggest real, well-known organizations that fit the goal. Tie each "why" to the seeker's background in one sentence. Job titles should be ones people actually hold on LinkedIn.
+SEEKER PROFILE:
+${profText()}
+GOAL: ${goal}
+Reply with only JSON: {"summary":"two sentences on the networking strategy","angles":["3-4 kinds of warm contacts to prioritise, e.g. alumni who switched from the seeker's past industry"],"companies":[{"name":"","why":"","titles":["2-3 job titles to search for"]}]}. Give 8 companies.`,b);
+    if(!r||!Array.isArray(r.companies)){if(r)toast('No suggestions came back. Try again.');return}
+    S.goal=null;saveTargets({goal,summary:String(r.summary||''),angles:arr(r.angles,5),companies:r.companies.slice(0,10).map(x=>({name:String(x?.name||''),why:String(x?.why||''),titles:arr(x?.titles,3)})).filter(x=>x.name),at:today()})},
+  prefill(b){S.draft.company=b.dataset.co;S.goal=$('#goal')?.value??S.goal;render();const a=$('#add');a&&a.scrollIntoView({behavior:'smooth'})},
+  clearPick(){picked=[];S.draft.raw='';render();$('#add')?.scrollIntoView()},
+  async readProfile(b){const D=S.draft;const P=await parseProfile(D.raw,picked,b);if(!P)return;
+    S.draft={...D,name:P.name||D.name,title:P.title||D.title,company:P.company||D.company,source:D.source||P.tie,notes:P.notes||D.notes,raw:''};
+    picked=[];render();$('#add')?.scrollIntoView({behavior:'smooth'});toast('Profile read. Check the details, then add.')},
+  async updateFromLi(b){const id=S.sel,c=S.contacts[id];if(!c)return;
+    const P=await parseProfile($('#t-raw')?.value||'',tPicked,b);if(!P||!P.notes){if(P)toast('Nothing useful found in that profile.');return}
+    tPicked=[];const c2={...S.contacts[id],name:P.name||c.name,title:P.title||c.title,company:P.company||c.company,source:c.source||P.tie,notes:P.notes};
+    await saveContact(c2);toast('Profile added. Updating the research and drafts…');prep(id)},
+  copyUrl(){const c=S.contacts[S.sel];const u=normUrl(c&&c.url);if(!u)return;navigator.clipboard.writeText(u).then(()=>toast('Link copied. Paste it into your browser.')).catch(()=>toast(u))},
+  add(){const D=S.draft,v=k=>String(D[k]||'').trim();if(!v('name')){toast('Add a name first.');return}
+    const c={id:uid(),name:v('name'),title:v('title'),company:v('company'),url:v('url'),email:v('email'),source:v('source'),notes:v('notes'),tags:v('tags').split(',').map(x=>x.trim()).filter(Boolean).slice(0,8),stage:'To research',sequence:[{date:today(),action:'Added to pipeline'}],created:today()};
+    S.draft=blankDraft();picked=[];S.sel=c.id;saveContact(c);location.hash='#pipeline';
+    getSample().then(s=>{if(s)prep(c.id);else toast('Added to your pipeline')})},
+  async prepNow(){if(S.sel)prep(S.sel)},
+  open(b){S.sel=b.dataset.id;render();if(innerWidth<900)$('#ticket')?.scrollIntoView({behavior:'smooth'})},
+  async research(b){const c=S.contacts[S.sel];if(!c)return;
+    const r=await ask(`You help a job seeker prepare to request a coffee chat. Assess the contact below.
+Rules: use ONLY the contact information given for facts about this person; never invent their employers, schools or posts. General knowledge about the company is fine but say "generally" and keep it brief. If information is thin, say what to check in "unknowns".
+SEEKER PROFILE:
+${profText()}
+CONTACT:
+${conText(c)}
+QUESTIONS: write 8 questions a sharp MBA student would ask this specific person, 2 in each theme: "Their path", "Their role now", "Company & industry", "Your move". Each question must hang on a specific detail from the contact info (a past employer, a career switch, a team, a launch, a post, a date) or from the seeker's background, and name that detail. Ban generic questions anyone could ask anyone, such as "what does a typical day look like", "how did you get into this role", "what advice would you give", "what do you like most about your job", "what skills matter most". Ask instead about decisions, trade-offs, surprises, what they would do differently, how things actually work inside their company, and how someone with the seeker's exact background would be seen. If the contact info is thin, anchor on their title, company and the seeker's background, and still be specific. Keep each question under 30 words.
+Reply with only JSON: {"fit":1-5 integer for how useful a chat with this person is for the seeker's goals,"fitWhy":"one sentence","sharedTies":["real overlaps between seeker and contact, or empty"],"talkingPoints":["3 specific openers, each naming a real detail about them"],"questions":[{"theme":"Their path | Their role now | Company & industry | Your move","q":"the question","hook":"the detail it builds on, under 8 words"}],"unknowns":["things to verify before reaching out"]}`,b);
+    if(!r)return;const c2={...S.contacts[c.id]};c2.fit=Math.min(5,Math.max(1,Math.round(Number(r.fit)||3)));
+    c2.research={fitWhy:String(r.fitWhy||''),sharedTies:arr(r.sharedTies,5),talkingPoints:arr(r.talkingPoints,4),questions:qList(r.questions),unknowns:arr(r.unknowns,4)};saveContact(c2)},
+  async draft(b){const c=S.contacts[S.sel];if(!c)return;
+    const r=await ask(`Write coffee chat outreach from this job seeker to this contact.
+Rules: match the seeker's tone and writing sample; say specifically why this person; one clear ask for a 15–20 minute call; no flattery clichés; never state facts about the contact that are not in the contact info or research; no bracketed placeholders.
+SEEKER PROFILE:
+${profText()}
+CONTACT:
+${conText(c)}
+RESEARCH: ${JSON.stringify(c.research||{})}
+Reply with only JSON: {"linkedin":"LinkedIn connection note, 300 characters or fewer including spaces","subject":"email subject, under 8 words","email":"email body under 120 words, signed with the seeker's first name","followup":"follow-up email for when there is no reply after a week, under 60 words"}`,b);
+    if(!r)return;const c2={...S.contacts[c.id]};c2.drafts={linkedin:String(r.linkedin||''),subject:String(r.subject||''),email:String(r.email||''),followup:String(r.followup||'')};
+    if(c2.stage==='To research')c2.stage='Ready to send';saveContact(c2)},
+  sent(){const c={...S.contacts[S.sel]};c.stage='Sent';c.sent=today();c.sequence=[...(c.sequence||[]),{date:today(),action:'Outreach sent'}].slice(-20);saveContact(c);toast('Marked as sent. A follow-up reminder is set.')},
+  reply(){const c={...S.contacts[S.sel]};c.stage='Replied';c.sequence=[...(c.sequence||[]),{date:today(),action:'Received a reply'}].slice(-20);saveContact(c)},
+  snooze(){const c={...S.contacts[S.sel]};const d=new Date();d.setDate(d.getDate()+3);c.snoozeUntil=fmt(d);c.sequence=[...(c.sequence||[]),{date:today(),action:'Follow-up snoozed for 3 days'}].slice(-20);saveContact(c);toast('Follow-up snoozed')},
+  async prepBrief(){const c=S.contacts[S.sel];if(!c)return;const b=document.querySelector('[data-act=prepBrief]');const r=await ask(`Create a concise pre-call brief for a coffee chat. Use only the facts provided. Under 220 words. SEEKER: ${profText()} CONTACT: ${conText(c)} RESEARCH: ${JSON.stringify(c.research||{})} USER'S CHAT GOAL: ${c.chatGoal||'Learn more and build rapport'} Reply with only JSON: {"brief":"GOAL: ...\\nANGLES: ...\\nQUESTIONS: ...\\nWATCH FOR: ...\\nNEXT STEP: ..."}`,b);if(!r||typeof r==='object'&&typeof r.brief==='undefined')return;const c2={...c,prepBrief:String(r.brief||r).trim()};saveContact(c2)},
+  bookChat(){const c={...S.contacts[S.sel]};c.stage='Chat booked';c.sequence=[...(c.sequence||[]),{date:today(),action:'Chat booked'}].slice(-20);saveContact(c);toast('Chat moved to Chat booked')},
+  calendar(){const c=S.contacts[S.sel];if(!c){return}const date=c.chatDate||today();const time=c.chatTime||'12:00';const start=new Date(date+'T'+time);const end=new Date(start.getTime()+30*60000);const stamp=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const escI=v=>String(v||'').replace(/\\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Coffee Chat Desk//EN','BEGIN:VEVENT',`UID:${c.id}@coffee-chat-desk`,`DTSTAMP:${stamp(new Date())}`,`DTSTART:${stamp(start)}`,`DTEND:${stamp(end)}`,`SUMMARY:${escI('Coffee chat with '+c.name)}`,`DESCRIPTION:${escI((c.chatGoal||'Coffee chat')+'\\nContact: '+c.title+' at '+c.company)}`,'END:VEVENT','END:VCALENDAR'].join('\r\n');const blob=new Blob([ics],{type:'text/calendar'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=(c.name||'coffee-chat').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'.ics';a.click();URL.revokeObjectURL(url);toast('Calendar event downloaded')},
+  del(b){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Click again to delete';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}delContact(S.sel)},
+  examples(){const fn=String(S.profile?.name||'Alex').split(' ')[0]||'Alex';const ex=[
+    {name:'Maya Chen',title:'Senior Product Manager',company:'Northwind Health',source:'Both moved from finance into a new function',stage:'Ready to send',fit:5,
+     notes:'Headline: Product @ Northwind Health | ex-investment banker\n\nLocation: New York, NY\n\nAbout: Moved from investment banking into product management in 2021. Leads the patient app team. Writes often about career switching and learning on the job.\n\nExperience:\n- Senior Product Manager, Northwind Health (2023–present)\n- Product Manager, Northwind Health (2021–2023)\n- Associate, Investment Banking, Halvorsen & Co. (2017–2021)\n\nEducation:\n- Columbia Business School, MBA (2019–2021)\n- University of Michigan, BBA (2013–2017)\n\nAlso notable: mentors career switchers through her MBA alumni network',
+     research:{fitWhy:'She made the same finance-to-new-function move you are planning, and she openly mentors people doing it.',sharedTies:['Both started in finance before switching functions','Same business school (if you are at Columbia)'],talkingPoints:['Her move from banking into product in 2021 and what made it stick','How her deal experience shows up in product decisions','Her posts on learning on the job after a switch'],questions:[
+ {theme:'Their path',q:'You left banking in 2021 right after your MBA. Was product the plan going in, or did a summer role change your mind?',hook:'Banking to product, 2021'},
+ {theme:'Their path',q:'What did you have to unlearn from four years at Halvorsen when you started making product calls with incomplete data?',hook:'Investment Banking, Halvorsen & Co.'},
+ {theme:'Their role now',q:'On the patient app, who has the final say on the roadmap, and how much of your week goes to aligning clinicians versus engineers?',hook:'Leads the patient app team'},
+ {theme:'Their role now',q:'What changed when you went from PM to Senior PM: scope, team size, or the kind of decisions you own?',hook:'Promoted to Senior PM in 2023'},
+ {theme:'Company & industry',q:'How does a health company decide what to ship when regulation slows things down? Where do the trade-offs show up?',hook:'Northwind Health'},
+ {theme:'Company & industry',q:'Do ex-finance PMs tend to land on certain teams at Northwind, like pricing or payments, or are they spread across product?',hook:'Finance-to-product hires'},
+ {theme:'Your move',q:'You write about learning on the job. What is one thing a career switcher should do in month one that most don’t?',hook:'Her posts on career switching'},
+ {theme:'Your move',q:'If you were reading my resume, which part of my finance background would you lead with, and which would you cut?',hook:'Your finance background'}],unknowns:['Check she still leads the patient app team','Confirm her school before mentioning it as a shared tie']},
+     drafts:{linkedin:`Hi Maya, I saw you moved from banking into product at Northwind Health. I'm making a similar switch out of finance and would love 15 minutes to hear how you made the jump and what you'd do differently. Would you be open to a quick call? Thanks, ${fn}`,
+       subject:'Fellow finance switcher, quick question',
+       email:`Hi Maya,\n\nI came across your profile and your posts on switching from banking into product. I spent the last few years in finance and I'm now exploring a similar move, so your path really stood out.\n\nWould you have 15–20 minutes in the next couple of weeks for a quick call? I'd love to hear what helped most in your first year at Northwind Health and how you framed your banking experience when you made the switch.\n\nHappy to work around your schedule.\n\nBest,\n${fn}`,
+       followup:`Hi Maya, just bumping this in case it got buried. I know things get busy, so even 15 minutes in the next few weeks would be great. Thanks either way, ${fn}`}},
+    {name:'Luis Ortega',title:'Brand Strategy Lead',company:'Fabrikam Studios',source:'Alumni directory',stage:'Sent',sent:ago(9),fit:4,
+     notes:'Headline: Brand strategy for consumer launches\n\nExperience:\n- Brand Strategy Lead, Fabrikam Studios (2022–present)\n- Strategist, Ember & Oak agency (2018–2022)',
+     research:{fitWhy:'He has worked agency-side and in-house, so he can compare the two paths.',sharedTies:['Found through your alumni directory'],talkingPoints:['His move from agency to in-house','Recent consumer launches at Fabrikam'],questions:['What do in-house teams look for that agencies don’t?','How do you measure whether a launch worked?','What would you read or do in my position?'],unknowns:['Check which launches he led before naming one']},
+     drafts:{linkedin:`Hi Luis, I found you through our alumni directory. I'm exploring brand strategy roles and would love 15 minutes to hear how you moved from agency to in-house at Fabrikam. Open to a quick call? Thanks, ${fn}`,subject:'Alum exploring brand strategy',email:`Hi Luis,\n\nI found you through our alumni directory and I'm exploring brand strategy roles. Your move from agency work to leading brand strategy in-house at Fabrikam is exactly the path I'm trying to understand.\n\nWould you have 15–20 minutes for a quick call in the next few weeks?\n\nBest,\n${fn}`,followup:`Hi Luis, following up on my note from last week. I'd still love 15 minutes to hear about your path whenever works for you. Thanks, ${fn}`}},
+    {name:'Priya Natarajan',title:'Chief of Staff to the COO',company:'Contoso Energy',source:'Met at a club panel',stage:'Replied',sent:ago(4),fit:3,notes:'Spoke on a club panel about chief of staff roles. Replied and offered times next week.'}];
+    ex.forEach((e,i)=>saveContact({id:uid()+i,example:true,created:today(),...e}));S.sel=null;location.hash='#pipeline';toast('Loaded 3 made-up example contacts. Click one to see its research.')},
+  ask(){const el=$('#ask-in'),q=el?el.value.trim():'';if(!q&&!askFiles.length){toast('Type a question, or paste their profile.');return}askAbout(q,askFiles)},
+  askChip(b){askAbout(b.dataset.q)},
+  clearChat(){const c=S.contacts[S.sel];if(c)saveContact({...c,chat:[]})},
+  async clearEx(){const ids=Object.values(S.contacts).filter(c=>c.example).map(c=>c.id);for(const id of ids)await delContact(id);toast('Examples removed')},
+  async export(){const cols=['name','title','company','stage','fit','sent','email','url','source','tags','chatDate','chatTime','chatGoal','meetingNotes'];const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const data=[cols.join(','),...list().map(c=>cols.map(k=>q(k==='tags'?(c.tags||[]).join('; '):c[k])).join(','))].join('\n');
+    try{const dl=window.claude&&await window.claude.use('downloads');if(dl){await dl.save({filename:'coffee-chats.csv',data});return}}catch(e){if(e&&e.code==='cancelled')return}
+    try{await navigator.clipboard.writeText(data);toast('CSV copied. Paste it into Excel or Sheets.')}catch(e){toast('Export is not available here.')}},
+  copy(b){const el=document.getElementById(b.dataset.src);if(!el)return;navigator.clipboard.writeText(el.value).then(()=>toast('Copied')).catch(()=>{el.select();toast('Press Ctrl or Cmd + C to copy')})}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b,e)}});
+const okFile=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name)||/^image\//.test(f.type);
+const tTake=fs=>{tPicked=[...fs].filter(okFile);const sp=document.querySelector('#t-drop span');if(sp)sp.textContent=tPicked.map(f=>f.name).join(', ')||'Drop a profile PDF or screenshots, or click to choose'};
+const takeFiles=fs=>{picked=[...fs].filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name)||/^image\//.test(f.type));render();$('#add')?.scrollIntoView()};
+document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('#drop,#t-drop');if(d){e.preventDefault();d.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#drop,#t-drop');if(d)d.classList.remove('over')});
+document.addEventListener('drop',e=>{if(!e.target.closest)return;if(e.target.closest('#t-drop')){e.preventDefault();tTake(e.dataTransfer.files);e.target.closest('#t-drop').classList.remove('over')}else if(e.target.closest('#drop')){e.preventDefault();takeFiles(e.dataTransfer.files)}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='a-file'){takeFiles(t.files);return}
+  if(t.id==='t-file'){tTake(t.files);return}
+  if(t.id==='ask-file'){askFiles=[...t.files].filter(okFile);const sp=$('#ask-files');if(sp)sp.textContent=askFiles.map(f=>f.name).join(', ');return}
+  if(t.id==='flt'){S.filter=t.value;render();return}
+  if(t.id==='search'){S.search=t.value;render();return}
+  if(t.dataset.a)return;
+  const c0=S.contacts[S.sel];if(!c0)return;
+  if(t.dataset.f){const c={...c0,[t.dataset.f]:t.value};if(t.dataset.f==='tagsText')c.tags=t.value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,8);if(t.dataset.f==='stage'&&t.value==='Sent'&&!c.sent)c.sent=today();saveContact(c)}
+  else if(t.dataset.d){saveContact({...c0,drafts:{...(c0.drafts||{}),[t.dataset.d]:t.value}})}});
+document.addEventListener('paste',e=>{if(e.target.id!=='ask-in'&&e.target.id!=='t-raw')return;const fs=[...(e.clipboardData?.files||[])].filter(okFile);if(!fs.length)return;e.preventDefault();
+  if(e.target.id==='ask-in'){askFiles=[...askFiles,...fs];const sp=$('#ask-files');if(sp)sp.textContent=askFiles.map(f=>f.name||'pasted image').join(', ');toast('Screenshot attached. Click Ask to add it to her background.')}else{tTake([...tPicked,...fs])}});
+document.addEventListener('keydown',e=>{if(e.target.id==='ask-in'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();ACT.ask()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='goal')S.goal=t.value;if(t.id==='search'){const pos=t.selectionStart;S.search=t.value;render();requestAnimationFrame(()=>{const s=$('#search');if(s){s.focus();s.setSelectionRange(pos,pos)}})}if(t.dataset.a)S.draft[t.dataset.a]=t.value;if(t.id==='d-linkedin'){const l=$('#lc');if(l){l.textContent=t.value.length+'/300';l.style.color=t.value.length>300?'var(--cherry)':''}}});
+
+async function init(){
+  loadLocal();render();
+  const C=window.claude;if(!C||!C.use){S.mode='local';render();return}
+  getSample();
+  const [d,u]=await Promise.all([C.use('db'),C.use('user')]);
+  let id=null;try{id=u?await u.id():null}catch(e){}
+  if(!d||!id){S.mode='local';render();return}
+  db=d;profRef=db.doc('data/users/'+id+'/profile');tgtRef=db.doc('data/users/'+id+'/targets');conCol=profRef.collection('contacts');
+  S.mode='db';S.profile=null;S.contacts={};S.targets=null;render();
+  const got=new Set();const mark=k=>{got.add(k);if(got.size>=2&&!S.loaded){clearTimeout(tm);S.loaded=true;S.note='';render()}};
+  const tm=setTimeout(()=>{if(!S.loaded){S.loaded=true;S.note='Your saved data can’t be reached yet. What you see may be incomplete.';render()}},10000);
+  profRef.onSnapshot(s=>{S.profile=s.exists?s.data():null;if(!s.metadata.fromCache)mark('p');softRender()},()=>mark('p'));
+  tgtRef.onSnapshot(s=>{S.targets=s.exists?s.data():null;softRender()},()=>{});
+  conCol.onSnapshot(q=>{const o={};q.docs.forEach(x=>{o[x.id]=x.data()});S.contacts=o;if(!q.metadata.fromCache)mark('c');softRender()},()=>mark('c'));
+}
+init();
+}
+</script>
+</body>
+</html>
