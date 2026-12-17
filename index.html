@@ -225,7 +225,7 @@ async function write(fn){
     else toast('Could not save. Try again in a moment.');
   }
 }
-async function saveProfile(p){S.profile=p;render();saveLocal();if(S.firebaseUser&&fireDb&&fireSdk){try{await fireSdk.setDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid),p,{merge:true});return true}catch(e){toast(e.code==='permission-denied'?'Saved locally. Account sync needs Firestore rules to be published.':'Saved locally. Account sync could not connect.');return false}}await write(()=>profRef.set(p));return true}
+async function saveProfile(p){S.profile=p;render();saveLocal();if(S.firebaseUser&&fireDb&&fireSdk){try{await fireSdk.setDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid),p,{merge:true});return true}catch(e){return false}}await write(()=>profRef.set(p));return true}
 async function saveTargets(t){S.targets=t;render();saveLocal();if(S.firebaseUser&&fireDb&&fireSdk){try{await fireSdk.setDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid,'settings','targets'),t,{merge:true});return true}catch(e){toast(e.code==='permission-denied'?'Targets saved locally. Account sync needs Firestore rules.':'Targets saved locally. Account sync unavailable.');return false}}await write(()=>tgtRef.set(t));return true}
 async function saveContact(c){S.contacts={...S.contacts,[c.id]:c};render();saveLocal();if(S.firebaseUser&&fireDb&&fireSdk){try{await fireSdk.setDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid,'contacts',c.id),c,{merge:true});return true}catch(e){toast(e.code==='permission-denied'?'Contact saved locally. Account sync needs Firestore rules.':'Contact saved locally. Account sync unavailable.');return false}}await write(()=>conCol.doc(c.id).set(c));return true}
 async function delContact(id){const o={...S.contacts};delete o[id];S.contacts=o;if(S.sel===id)S.sel=null;render();if(S.firebaseUser&&fireDb&&fireSdk){try{await fireSdk.deleteDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid,'contacts',id))}catch(e){toast('Could not delete this contact. Try again.')}return}await write(()=>conCol.doc(id).delete())}
@@ -509,9 +509,9 @@ const ACT={
   async signIn(){if(!fireAuth||!fireSdk){await initFirebase()}const email=$('#auth-email')?.value.trim(),password=$('#auth-password')?.value;if(!email||!password){toast('Enter your email and password');return}try{await fireSdk.signInWithEmailAndPassword(fireAuth,email,password);toast('Signed in')}catch(e){toast('Email or password not recognized')}},
   async resetPassword(){if(!fireAuth||!fireSdk){await initFirebase()}const email=$('#auth-email')?.value.trim();if(!email){toast('Enter your email first');return}try{await fireSdk.sendPasswordResetEmail(fireAuth,email);toast('Password reset email sent')}catch(e){toast('Could not send reset email')}},
   async signOut(){if(fireAuth&&fireSdk){await fireSdk.signOut(fireAuth);S.profile=null;S.contacts={};S.targets=null;render();toast('Signed out')}},
-  async saveProfile(auto=false){const v=id=>$('#'+id)?.value?.trim()||'';const first=!S.profile;
+  async saveProfile(auto=false){const v=id=>$('#'+id)?.value?.trim()||'';
     const ok=await saveProfile({name:v('p-name'),schools:v('p-schools'),experience:v('p-exp'),background:v('p-bg'),interests:v('p-int'),tone:v('p-tone'),followDays:Math.min(30,Math.max(2,Number(v('p-days'))||7)),outreachGoal:Math.max(1,Number(v('p-outreach'))||5),chatGoal:Math.max(1,Number(v('p-chats'))||3),voice:v('p-voice'),saveLocalData:$('#p-save')?.checked!==false,aiConsent:$('#p-ai')?.checked===true});
-    if(ok&&!S.firebaseUser&&!auto)toast('Profile saved in this browser');if(!auto&&first)location.hash='#find'},
+    if(ok&&!S.firebaseUser&&!auto)toast('Profile saved in this browser')},
   async targets(b){const goal=$('#goal').value.trim();S.goal=goal;if(!goal){toast('Describe what you are looking for first.');return}
     const r=await ask(`You help a job seeker plan networking coffee chats. Based on their profile and goal, suggest where to look for people to talk to.
 Rules: never name specific individuals. Suggest real, well-known organizations that fit the goal. Tie each "why" to the seeker's background in one sentence. Job titles should be ones people actually hold on LinkedIn.
