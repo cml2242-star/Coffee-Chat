@@ -210,7 +210,7 @@ async function pdfText(file){
   let out='';for(let i=1;i<=Math.min(doc.numPages,8);i++){const tc=await (await doc.getPage(i)).getTextContent();out+=tc.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')+'\n'}
   return out}
 let db=null,sampleFn=null,profRef=null,conCol=null,tgtRef=null,pending=false;
-let fireApp=null,fireAuth=null,fireDb=null,fireSdk=null,fireReady=null;
+let fireApp=null,fireAuth=null,fireDb=null,fireSdk=null,fireReady=null,profileAutoSaveTimer=null;
 const LK='coffee-chat-desk-v1';
 
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');S.profile=j.profile||null;S.contacts=j.contacts||{};S.targets=j.targets||null}catch(e){}}
@@ -425,7 +425,7 @@ function vSetup(){const p=S.profile||{};
   <label class="privacychoice" for="p-ai"><input id="p-ai" type="checkbox"${p.aiConsent===true?' checked':''}><span>Allow profile details and contact notes to be sent to the Claude AI service for research and drafts. Nothing is sent without this permission.</span></label>
   <div class="acts"><button class="dangerbtn" data-act="clearData">Clear all local data</button></div></div>
   ${S.firebaseUser?`<div class="authbox"><div class="authstate"><div><span class="small muted">Signed in as</span><br><strong>${esc(S.firebaseUser.email||'Account')}</strong></div><button data-act="signOut">Sign out</button></div></div>`:`<div class="authbox"><h3>Create or access an account</h3><p class="small muted">Your profile and contacts can sync securely across devices.</p><div class="authrow"><div><label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="email"></div><div><label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password"></div></div><div class="acts"><button class="pri" data-act="signIn">Sign in</button><button data-act="signUp">Create account</button><button class="linkb" data-act="resetPassword">Reset password</button></div></div>`}
-  <div class="acts"><button class="pri" data-act="saveProfile">Save profile</button></div></div>
+  <div class="acts">${S.firebaseUser?'<span class="small muted">Changes save automatically to your account.</span>':'<button class="pri" data-act="saveProfile">Save profile</button>'}</div></div>
   <div><h3>How it works</h3><ol class="small">
   <li><b>Find people.</b> Describe what you want and get target companies, job titles and search links. The tool never invents real people; you pick them from the searches.</li>
   <li><b>Add who you find.</b> Paste their title and any profile text you can see.</li>
@@ -509,9 +509,9 @@ const ACT={
   async signIn(){if(!fireAuth||!fireSdk){await initFirebase()}const email=$('#auth-email')?.value.trim(),password=$('#auth-password')?.value;if(!email||!password){toast('Enter your email and password');return}try{await fireSdk.signInWithEmailAndPassword(fireAuth,email,password);toast('Signed in')}catch(e){toast('Email or password not recognized')}},
   async resetPassword(){if(!fireAuth||!fireSdk){await initFirebase()}const email=$('#auth-email')?.value.trim();if(!email){toast('Enter your email first');return}try{await fireSdk.sendPasswordResetEmail(fireAuth,email);toast('Password reset email sent')}catch(e){toast('Could not send reset email')}},
   async signOut(){if(fireAuth&&fireSdk){await fireSdk.signOut(fireAuth);S.profile=null;S.contacts={};S.targets=null;render();toast('Signed out')}},
-  async saveProfile(){const v=id=>$('#'+id).value.trim();const first=!S.profile;
+  async saveProfile(auto=false){const v=id=>$('#'+id)?.value?.trim()||'';const first=!S.profile;
     const ok=await saveProfile({name:v('p-name'),schools:v('p-schools'),experience:v('p-exp'),background:v('p-bg'),interests:v('p-int'),tone:v('p-tone'),followDays:Math.min(30,Math.max(2,Number(v('p-days'))||7)),outreachGoal:Math.max(1,Number(v('p-outreach'))||5),chatGoal:Math.max(1,Number(v('p-chats'))||3),voice:v('p-voice'),saveLocalData:$('#p-save')?.checked!==false,aiConsent:$('#p-ai')?.checked===true});
-    if(ok&&!S.firebaseUser)toast('Profile saved in this browser');if(first)location.hash='#find'},
+    if(ok&&!S.firebaseUser&&!auto)toast('Profile saved in this browser');if(!auto&&first)location.hash='#find'},
   async targets(b){const goal=$('#goal').value.trim();S.goal=goal;if(!goal){toast('Describe what you are looking for first.');return}
     const r=await ask(`You help a job seeker plan networking coffee chats. Based on their profile and goal, suggest where to look for people to talk to.
 Rules: never name specific individuals. Suggest real, well-known organizations that fit the goal. Tie each "why" to the seeker's background in one sentence. Job titles should be ones people actually hold on LinkedIn.
@@ -619,7 +619,7 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('paste',e=>{if(e.target.id!=='ask-in'&&e.target.id!=='t-raw')return;const fs=[...(e.clipboardData?.files||[])].filter(okFile);if(!fs.length)return;e.preventDefault();
   if(e.target.id==='ask-in'){askFiles=[...askFiles,...fs];const sp=$('#ask-files');if(sp)sp.textContent=askFiles.map(f=>f.name||'pasted image').join(', ');toast('Screenshot attached. Click Ask to add it to her background.')}else{tTake([...tPicked,...fs])}});
 document.addEventListener('keydown',e=>{if(e.target.id==='ask-in'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();ACT.ask()}});
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='goal')S.goal=t.value;if(t.id==='search'){const pos=t.selectionStart;S.search=t.value;render();requestAnimationFrame(()=>{const s=$('#search');if(s){s.focus();s.setSelectionRange(pos,pos)}})}if(t.dataset.a)S.draft[t.dataset.a]=t.value;if(t.id==='d-linkedin'){const l=$('#lc');if(l){l.textContent=t.value.length+'/300';l.style.color=t.value.length>300?'var(--cherry)':''}}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='goal')S.goal=t.value;if(t.id==='search'){const pos=t.selectionStart;S.search=t.value;render();requestAnimationFrame(()=>{const s=$('#search');if(s){s.focus();s.setSelectionRange(pos,pos)}})}if(t.dataset.a)S.draft[t.dataset.a]=t.value;if(t.id&&/^p-(name|schools|exp|bg|int|tone|days|voice|outreach|chats|save|ai)/.test(t.id)&&S.firebaseUser){clearTimeout(profileAutoSaveTimer);profileAutoSaveTimer=setTimeout(()=>ACT.saveProfile(true),700)}if(t.id==='d-linkedin'){const l=$('#lc');if(l){l.textContent=t.value.length+'/300';l.style.color=t.value.length>300?'var(--cherry)':''}}});
 
 async function init(){
   loadLocal();render();initFirebase().catch(()=>{S.firebaseReady=false;render()});
