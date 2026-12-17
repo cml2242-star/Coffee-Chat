@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; worker-src blob: https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; worker-src blob: https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Coffee Chat Desk</title>
@@ -117,7 +117,7 @@ button:disabled{opacity:.6;cursor:wait}
 .searchbar{display:flex;gap:8px;align-items:center}.searchbar input{max-width:260px}.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.tagrow .chip{background:color-mix(in srgb,var(--crema) 20%,transparent)}
 .activity{border-left:3px solid var(--crema);padding-left:10px;margin:8px 0}.activity small{display:block;color:var(--mute)}
 .meetingbox{border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:14px;background:var(--panel)}
-@media(max-width:600px){.goalbar{grid-template-columns:minmax(0,1fr)}.searchbar{align-items:stretch}.searchbar input{max-width:none}}
+@media(max-width:600px){.goalbar{grid-template-columns:minmax(0,1fr)}.authrow{grid-template-columns:minmax(0,1fr)}.searchbar{align-items:stretch}.searchbar input{max-width:none}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:900px){.pl,.split{grid-template-columns:minmax(0,1fr)}.ticket{position:static}.rail{grid-template-columns:repeat(3,minmax(0,1fr))}.due{grid-column:1/-1}}
 @media(max-width:600px){.g2,.res,.qs{grid-template-columns:minmax(0,1fr)}.tabs{width:100%}.tabs a{flex:1;justify-content:center;padding:10px}}
@@ -170,7 +170,7 @@ button,.btn{border-radius:0;border:1px solid #111;background:#fffefa;color:#111;
 #toast{border-radius:0;background:#111;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.1em}
 @media(max-width:900px){.top{padding-top:22px}.rail{grid-template-columns:repeat(3,minmax(0,1fr))}.main{padding-top:28px}.pl,.split{grid-template-columns:minmax(0,1fr)}.pl{gap:18px}}
 @media(max-width:600px){.hd h1{font-size:38px}.tabs{width:100%;margin-top:16px}.tabs a{padding:8px 8px;font-size:9px}.rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stg b,.due b{font-size:28px}.ticket{padding:16px}.goalbar{grid-template-columns:minmax(0,1fr)}.goalbar .goal{border-right:0;border-bottom:1px solid var(--line)}.goalbar .goal:last-child{border-bottom:0}.main h2{font-size:32px}}
-.privacybox{border:1px solid var(--line);margin-top:20px;padding:16px;background:var(--panel)}.privacybox h3{margin-top:0}.privacychoice{display:flex;align-items:flex-start;gap:10px;margin:12px 0}.privacychoice input{width:18px;height:18px;min-height:18px;margin-top:3px;flex:0 0 18px}.privacychoice span{font-size:13px}.dangerbtn{border-color:#b42318;color:#b42318;background:#fffefa}.dangerbtn:hover{background:#b42318!important;border-color:#b42318!important;color:#fff!important}
+.privacybox{border:1px solid var(--line);margin-top:20px;padding:16px;background:var(--panel)}.authbox{border:1px solid var(--line);padding:16px;margin:20px 0;background:var(--panel)}.authbox h3{margin-top:0}.authrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.authstate{display:flex;justify-content:space-between;align-items:center;gap:12px}.authstate strong{font-family:"Cormorant Garamond","Times New Roman",serif;font-size:20px}.privacybox h3{margin-top:0}.privacychoice{display:flex;align-items:flex-start;gap:10px;margin:12px 0}.privacychoice input{width:18px;height:18px;min-height:18px;margin-top:3px;flex:0 0 18px}.privacychoice span{font-size:13px}.dangerbtn{border-color:#b42318;color:#b42318;background:#fffefa}.dangerbtn:hover{background:#b42318!important;border-color:#b42318!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -199,7 +199,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const STAGES=['To research','Ready to send','Sent','Replied','Chat booked','Done'];
 const TONES=['Warm and concise','Formal and polished','Casual and friendly','Direct and brief'];
 const blankDraft=()=>({name:'',title:'',company:'',url:'',email:'',source:'',notes:'',tags:'',raw:''});
-const S={mode:'loading',loaded:false,profile:null,contacts:{},targets:null,sel:null,note:'',filter:'All',search:'',goal:null,draft:blankDraft()};
+const S={mode:'loading',loaded:false,profile:null,contacts:{},targets:null,sel:null,note:'',filter:'All',search:'',goal:null,draft:blankDraft(),firebaseUser:null,firebaseReady:false};
 let picked=[],pdfReady=null;
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 async function pdfText(file){
@@ -210,6 +210,7 @@ async function pdfText(file){
   let out='';for(let i=1;i<=Math.min(doc.numPages,8);i++){const tc=await (await doc.getPage(i)).getTextContent();out+=tc.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')+'\n'}
   return out}
 let db=null,sampleFn=null,profRef=null,conCol=null,tgtRef=null,pending=false;
+let fireApp=null,fireAuth=null,fireDb=null,fireSdk=null,fireReady=null;
 const LK='coffee-chat-desk-v1';
 
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');S.profile=j.profile||null;S.contacts=j.contacts||{};S.targets=j.targets||null}catch(e){}}
@@ -224,10 +225,35 @@ async function write(fn){
     else toast('Could not save. Try again in a moment.');
   }
 }
-async function saveProfile(p){S.profile=p;render();await write(()=>profRef.set(p))}
-async function saveTargets(t){S.targets=t;render();await write(()=>tgtRef.set(t))}
-async function saveContact(c){S.contacts={...S.contacts,[c.id]:c};render();await write(()=>conCol.doc(c.id).set(c))}
-async function delContact(id){const o={...S.contacts};delete o[id];S.contacts=o;if(S.sel===id)S.sel=null;render();await write(()=>conCol.doc(id).delete())}
+async function saveProfile(p){S.profile=p;render();if(S.firebaseUser&&fireDb&&fireSdk){try{await fireSdk.setDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid),p,{merge:true})}catch(e){toast('Could not save your profile. Try again.')}return}await write(()=>profRef.set(p))}
+async function saveTargets(t){S.targets=t;render();if(S.firebaseUser&&fireDb&&fireSdk){try{await fireSdk.setDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid,'settings','targets'),t,{merge:true})}catch(e){toast('Could not save targets. Try again.')}return}await write(()=>tgtRef.set(t))}
+async function saveContact(c){S.contacts={...S.contacts,[c.id]:c};render();if(S.firebaseUser&&fireDb&&fireSdk){try{await fireSdk.setDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid,'contacts',c.id),c,{merge:true})}catch(e){toast('Could not save this contact. Try again.')}return}await write(()=>conCol.doc(c.id).set(c))}
+async function delContact(id){const o={...S.contacts};delete o[id];S.contacts=o;if(S.sel===id)S.sel=null;render();if(S.firebaseUser&&fireDb&&fireSdk){try{await fireSdk.deleteDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid,'contacts',id))}catch(e){toast('Could not delete this contact. Try again.')}return}await write(()=>conCol.doc(id).delete())}
+
+async function initFirebase(){
+  if(fireReady)return fireReady;
+  fireReady=(async()=>{
+    const version='10.14.1',base=`https://www.gstatic.com/firebasejs/${version}/`;
+    const appSdk=await import(base+'firebase-app.js');
+    const authSdk=await import(base+'firebase-auth.js');
+    const dbSdk=await import(base+'firebase-firestore.js');
+    fireSdk={...appSdk,...authSdk,...dbSdk};
+    const config={apiKey:'AIzaSyDwTCnt99HJg4Yro-y0hz6Mj0v66jhsxlQ',authDomain:'coffee-chat-desk.firebaseapp.com',projectId:'coffee-chat-desk',storageBucket:'coffee-chat-desk.firebasestorage.app',messagingSenderId:'823157578449',appId:'1:823157578449:web:fb6fcb7c1ef12f32e5c3f0',measurementId:'G-7D8029JLG3'};
+    fireApp=appSdk.initializeApp(config,'coffee-chat-desk');fireAuth=authSdk.getAuth(fireApp);fireDb=dbSdk.getFirestore(fireApp);S.firebaseReady=true;
+    authSdk.onAuthStateChanged(fireAuth,async user=>{
+      S.firebaseUser=user;
+      if(!user){S.mode='local';render();return}
+      S.mode='firebase';
+      try{
+        const [profileSnap,targetsSnap,contactSnap]=await Promise.all([dbSdk.getDoc(dbSdk.doc(fireDb,'users',user.uid)),dbSdk.getDoc(dbSdk.doc(fireDb,'users',user.uid,'settings','targets')),dbSdk.getDocs(dbSdk.collection(fireDb,'users',user.uid,'contacts'))]);
+        S.profile=profileSnap.exists()?profileSnap.data():null;S.targets=targetsSnap.exists()?targetsSnap.data():null;
+        const contacts={};contactSnap.forEach(doc=>{contacts[doc.id]=doc.data()});S.contacts=contacts;
+      }catch(e){toast('Could not load your account data.')}
+      render();
+    });
+  })();
+  return fireReady;
+}
 
 function isDue(c){const n=daysSince(c.sent);if(c.stage==='Sent'&&c.snoozeUntil&&today()<c.snoozeUntil)return false;return c.stage==='Sent'&&n!==null&&n>=Number(S.profile?.followDays||7)}
 function list(){const o=STAGES;return Object.values(S.contacts).sort((a,b)=>(isDue(b)-isDue(a))||(o.indexOf(a.stage)-o.indexOf(b.stage))||((b.fit||0)-(a.fit||0))||String(a.name).localeCompare(String(b.name)))}
@@ -398,6 +424,7 @@ function vSetup(){const p=S.profile||{};
   <label class="privacychoice" for="p-save"><input id="p-save" type="checkbox"${p.saveLocalData!==false?' checked':''}><span>Save my profile and contacts in this browser. Turn this off to keep data in memory only.</span></label>
   <label class="privacychoice" for="p-ai"><input id="p-ai" type="checkbox"${p.aiConsent===true?' checked':''}><span>Allow profile details and contact notes to be sent to the Claude AI service for research and drafts. Nothing is sent without this permission.</span></label>
   <div class="acts"><button class="dangerbtn" data-act="clearData">Clear all local data</button></div></div>
+  ${S.firebaseUser?`<div class="authbox"><div class="authstate"><div><span class="small muted">Signed in as</span><br><strong>${esc(S.firebaseUser.email||'Account')}</strong></div><button data-act="signOut">Sign out</button></div></div>`:`<div class="authbox"><h3>Create or access an account</h3><p class="small muted">Your profile and contacts can sync securely across devices.</p><div class="authrow"><div><label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="email"></div><div><label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password"></div></div><div class="acts"><button class="pri" data-act="signIn">Sign in</button><button data-act="signUp">Create account</button><button class="linkb" data-act="resetPassword">Reset password</button></div></div>`}
   <div class="acts"><button class="pri" data-act="saveProfile">Save profile</button></div></div>
   <div><h3>How it works</h3><ol class="small">
   <li><b>Find people.</b> Describe what you want and get target companies, job titles and search links. The tool never invents real people; you pick them from the searches.</li>
@@ -478,6 +505,10 @@ function vTicket(c){if(!c)return '';const r=c.research,d=c.drafts||{},n=daysSinc
   <p class="small muted">Drafts are yours to edit. Nothing is sent automatically.</p>`:''}</div>`}
 
 const ACT={
+  async signUp(){if(!fireAuth||!fireSdk){await initFirebase()}const email=$('#auth-email')?.value.trim(),password=$('#auth-password')?.value;if(!email||password.length<6){toast('Enter a valid email and a 6+ character password');return}try{await fireSdk.createUserWithEmailAndPassword(fireAuth,email,password);toast('Account created')}catch(e){toast(e.code==='auth/email-already-in-use'?'That email already has an account':'Could not create account. Check the email and password.')}},
+  async signIn(){if(!fireAuth||!fireSdk){await initFirebase()}const email=$('#auth-email')?.value.trim(),password=$('#auth-password')?.value;if(!email||!password){toast('Enter your email and password');return}try{await fireSdk.signInWithEmailAndPassword(fireAuth,email,password);toast('Signed in')}catch(e){toast('Email or password not recognized')}},
+  async resetPassword(){if(!fireAuth||!fireSdk){await initFirebase()}const email=$('#auth-email')?.value.trim();if(!email){toast('Enter your email first');return}try{await fireSdk.sendPasswordResetEmail(fireAuth,email);toast('Password reset email sent')}catch(e){toast('Could not send reset email')}},
+  async signOut(){if(fireAuth&&fireSdk){await fireSdk.signOut(fireAuth);S.profile=null;S.contacts={};S.targets=null;render();toast('Signed out')}},
   saveProfile(){const v=id=>$('#'+id).value.trim();const first=!S.profile;
     saveProfile({name:v('p-name'),schools:v('p-schools'),experience:v('p-exp'),background:v('p-bg'),interests:v('p-int'),tone:v('p-tone'),followDays:Math.min(30,Math.max(2,Number(v('p-days'))||7)),outreachGoal:Math.max(1,Number(v('p-outreach'))||5),chatGoal:Math.max(1,Number(v('p-chats'))||3),voice:v('p-voice'),saveLocalData:$('#p-save')?.checked!==false,aiConsent:$('#p-ai')?.checked===true});
     toast('Profile saved');if(first)location.hash='#find'},
@@ -565,7 +596,7 @@ Reply with only JSON: {"linkedin":"LinkedIn connection note, 300 characters or f
     const data=[cols.join(','),...list().map(c=>cols.map(k=>q(k==='tags'?(c.tags||[]).join('; '):c[k])).join(','))].join('\n');
     try{const dl=window.claude&&await window.claude.use('downloads');if(dl){await dl.save({filename:'coffee-chats.csv',data});return}}catch(e){if(e&&e.code==='cancelled')return}
     try{await navigator.clipboard.writeText(data);toast('CSV copied. Paste it into Excel or Sheets.')}catch(e){toast('Export is not available here.')}},
-  async clearData(b){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Click again to permanently clear';setTimeout(()=>{b.dataset.armed='';b.textContent='Clear all local data'},3000);return}localStorage.removeItem(LK);if(S.mode==='db'){try{await profRef.delete();if(tgtRef)await tgtRef.delete();for(const c of Object.values(S.contacts))await conCol.doc(c.id).delete()}catch(e){toast('Cleared this browser; some saved data could not be removed')}}S.profile=null;S.contacts={};S.targets=null;S.sel=null;S.search='';S.draft=blankDraft();picked=[];tPicked=[];render();toast('All local data cleared')},
+  async clearData(b){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Click again to permanently clear';setTimeout(()=>{b.dataset.armed='';b.textContent='Clear all local data'},3000);return}localStorage.removeItem(LK);if(S.firebaseUser&&fireDb&&fireSdk){try{for(const c of Object.values(S.contacts))await fireSdk.deleteDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid,'contacts',c.id));await fireSdk.deleteDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid,'settings','targets'));await fireSdk.deleteDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid))}catch(e){toast('Cleared this browser; some account data could not be removed')}}else if(S.mode==='db'){try{await profRef.delete();if(tgtRef)await tgtRef.delete();for(const c of Object.values(S.contacts))await conCol.doc(c.id).delete()}catch(e){toast('Cleared this browser; some saved data could not be removed')}}S.profile=null;S.contacts={};S.targets=null;S.sel=null;S.search='';S.draft=blankDraft();picked=[];tPicked=[];render();toast('All local data cleared')},
   copy(b){const el=document.getElementById(b.dataset.src);if(!el)return;navigator.clipboard.writeText(el.value).then(()=>toast('Copied')).catch(()=>{el.select();toast('Press Ctrl or Cmd + C to copy')})}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b,e)}});
@@ -591,7 +622,7 @@ document.addEventListener('keydown',e=>{if(e.target.id==='ask-in'&&e.key==='Ente
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='goal')S.goal=t.value;if(t.id==='search'){const pos=t.selectionStart;S.search=t.value;render();requestAnimationFrame(()=>{const s=$('#search');if(s){s.focus();s.setSelectionRange(pos,pos)}})}if(t.dataset.a)S.draft[t.dataset.a]=t.value;if(t.id==='d-linkedin'){const l=$('#lc');if(l){l.textContent=t.value.length+'/300';l.style.color=t.value.length>300?'var(--cherry)':''}}});
 
 async function init(){
-  loadLocal();render();
+  loadLocal();render();initFirebase().catch(()=>{S.firebaseReady=false;render()});
   const C=window.claude;if(!C||!C.use){S.mode='local';render();return}
   getSample();
   const [d,u]=await Promise.all([C.use('db'),C.use('user')]);
