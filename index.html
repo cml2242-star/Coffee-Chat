@@ -164,7 +164,7 @@ input,textarea,select{border:1px solid #bdb8ad;border-radius:0;background:#fffef
 button,.btn{border-radius:0;border:1px solid #111;background:#fffefa;color:#111;font-size:10px;text-transform:uppercase;letter-spacing:.12em;transition:background .15s,color .15s}button.pri{background:#111;border-color:#111;color:#fff}button.pri:hover,button:not(:disabled):hover,.btn:hover{background:#2b2b2b;border-color:#2b2b2b;color:#fff;transform:none}.linkb{border:0;color:#111;text-decoration:underline;text-underline-offset:3px}
 .goalbar{gap:0;border-top:1px solid #111;border-bottom:1px solid #111;margin-bottom:22px}.goalbar .goal{border:0;border-right:1px solid #d8d4cb;border-radius:0;padding:14px}.goalbar .goal:last-child{border-right:0}.goalbar .goal b{font-family:"Cormorant Garamond","Times New Roman",serif;font-size:28px;font-weight:500}.goalbar .goal span{font-size:9px;text-transform:uppercase;letter-spacing:.12em}
 .searchbar{border-bottom:1px solid var(--line);padding-bottom:10px}.searchbar input{border-radius:0}.bar select{border-radius:0}.pl{grid-template-columns:minmax(260px,4fr) minmax(420px,7fr);gap:24px}
-.row{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:15px 12px;margin-bottom:0}.row[aria-current=true]{border:1px solid #111;box-shadow:none;background:#fff;color:#111}.row strong{font-family:"Cormorant Garamond","Times New Roman",serif;font-size:22px;font-weight:600}.chip{border:1px solid #d8d4cb;border-radius:0;font-size:9px;text-transform:uppercase;letter-spacing:.08em;padding:3px 6px;background:transparent}.chip.red{background:#111;border-color:#111}.chip.ex{border-style:solid}
+.row{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:15px 12px;margin-bottom:0}.row[aria-current=true]{border:1px solid #111;box-shadow:none;background:#fff;color:#111}.row strong{font-family:"Cormorant Garamond","Times New Roman",serif;font-size:22px;font-weight:600}.row:hover,.row[aria-current=true]:hover{background:#111;color:#fff}.row:hover .small,.row:hover .chip,.row[aria-current=true]:hover .small,.row[aria-current=true]:hover .chip{color:#fff;border-color:#888}.chip{border:1px solid #d8d4cb;border-radius:0;font-size:9px;text-transform:uppercase;letter-spacing:.08em;padding:3px 6px;background:transparent}.chip.red{background:#111;border-color:#111}.chip.ex{border-style:solid}
 .ticket{border:1px solid #111;border-radius:0;padding:28px;background:#fffefa;box-shadow:none}.ticket h2{font-family:"Cormorant Garamond","Times New Roman",serif;font-size:34px;font-weight:600}.ticket .alert{border:0;border-top:1px solid #111;border-bottom:1px solid #111;border-radius:0;background:transparent;padding:10px 0}.libox,.askbox,.meetingbox,.co,.cap{border:1px solid var(--line);border-radius:0;background:#fffefa}.libox summary{font-size:10px;text-transform:uppercase;letter-spacing:.12em}.drop{border:1px solid #aaa49a;border-radius:0;background:#fffefa}.drop.over,.drop:hover{border-color:#111;color:#111}
 .uq{border-radius:0;background:#f1eee6;font-size:12px}.chipb{border-radius:0}.fit .dots i{border-radius:0;width:12px;height:12px}.fit .dots i.on{background:#111}.activity{border-left:1px solid #111}.qt{color:#111;font-size:10px;text-transform:uppercase;letter-spacing:.12em}.hook{color:var(--mute)}
 #toast{border-radius:0;background:#111;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.1em}
@@ -209,7 +209,7 @@ async function pdfText(file){
   const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
   let out='';for(let i=1;i<=Math.min(doc.numPages,8);i++){const tc=await (await doc.getPage(i)).getTextContent();out+=tc.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')+'\n'}
   return out}
-let db=null,sampleFn=null,profRef=null,conCol=null,tgtRef=null,pending=false;
+let db=null,sampleFn=null,profRef=null,conCol=null,tgtRef=null;
 let fireApp=null,fireAuth=null,fireDb=null,fireSdk=null,fireReady=null,profileAutoSaveTimer=null;
 const LK='coffee-chat-desk-v1';
 
@@ -227,7 +227,7 @@ async function write(fn){
 }
 async function saveProfile(p){S.profile=p;render();saveLocal();if(S.firebaseUser&&fireDb&&fireSdk){try{await fireSdk.setDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid),p,{merge:true});return true}catch(e){return false}}await write(()=>profRef.set(p));return true}
 async function saveTargets(t){S.targets=t;render();saveLocal();if(S.firebaseUser&&fireDb&&fireSdk){try{await fireSdk.setDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid,'settings','targets'),t,{merge:true});return true}catch(e){toast(e.code==='permission-denied'?'Targets saved locally. Account sync needs Firestore rules.':'Targets saved locally. Account sync unavailable.');return false}}await write(()=>tgtRef.set(t));return true}
-async function saveContact(c){S.contacts={...S.contacts,[c.id]:c};render();saveLocal();if(S.firebaseUser&&fireDb&&fireSdk){try{await fireSdk.setDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid,'contacts',c.id),c,{merge:true});return true}catch(e){toast(e.code==='permission-denied'?'Contact saved locally. Account sync needs Firestore rules.':'Contact saved locally. Account sync unavailable.');return false}}await write(()=>conCol.doc(c.id).set(c));return true}
+async function saveContact(c,{renderView=true}={}){S.contacts={...S.contacts,[c.id]:c};if(renderView)render();saveLocal();if(S.firebaseUser&&fireDb&&fireSdk){try{await fireSdk.setDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid,'contacts',c.id),c,{merge:true});return true}catch(e){toast(e.code==='permission-denied'?'Contact saved locally. Account sync needs Firestore rules.':'Contact saved locally. Account sync unavailable.');return false}}await write(()=>conCol.doc(c.id).set(c));return true}
 async function delContact(id){const o={...S.contacts};delete o[id];S.contacts=o;if(S.sel===id)S.sel=null;render();if(S.firebaseUser&&fireDb&&fireSdk){try{await fireSdk.deleteDoc(fireSdk.doc(fireDb,'users',S.firebaseUser.uid,'contacts',id))}catch(e){toast('Could not delete this contact. Try again.')}return}await write(()=>conCol.doc(id).delete())}
 
 async function initFirebase(){
@@ -308,13 +308,13 @@ LATEST QUESTION: ${q}`;
   }catch(e){S.asking=null;render();if(e&&e.code!=='cancelled')toast(errText(e))}
 }
 function vAsk(c){
-  const fn=String(c.name||'').split(' ')[0]||'them',live=S.asking&&S.asking.id===c.id,busyAsk=!!S.asking,chat=c.chat||[];
+  const fn=String(c.name||'').split(' ')[0]||'them',live=S.asking&&S.asking.id===c.id,busyAsk=!!S.asking,chat=c.chat||[],hasAI=aiAvailable();
   const chips=['More questions about their career moves','What should I avoid bringing up?','How should I open the call?','Make the LinkedIn note more casual'];
-  return `<div class="askbox"><h3>Ask about ${esc(fn)}</h3><p class="small muted" style="margin:0">Follow-up questions use your profile, their background, the research and the drafts.</p>
+  return `<div class="askbox"><h3>Ask about ${esc(fn)}</h3><p class="small muted" style="margin:0">${hasAI?'Follow-up questions use your profile, their background, the research and the drafts.':'AI is unavailable in this page. Open Coffee Chat Desk inside Claude to use Ask about.'}</p>
   <div class="thread">${chat.map(m=>`<div class="qa"><p class="uq">${esc(m.q)}</p><div class="ua">${esc(m.a)}</div></div>`).join('')}${live?`<div class="qa"><p class="uq">${esc(S.asking.q)}</p><div class="ua" id="live">${esc(S.asking.text||'Thinking…')}</div></div>`:''}</div>
-  <div class="chips">${chips.map(t=>`<button class="chipb" data-act="askChip" data-q="${esc(t)}"${busyAsk?' disabled':''}>${esc(t)}</button>`).join('')}</div>
-  <div class="askrow"><textarea id="ask-in" placeholder="Ask anything, or paste their LinkedIn profile text or a screenshot here"></textarea><button class="pri" data-act="ask"${busyAsk?' disabled':''}>Ask</button></div>
-  <p class="small" style="margin:6px 0 0"><label class="linkb" for="ask-file" style="display:inline;cursor:pointer">Attach profile PDF or screenshots</label><input id="ask-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" multiple hidden> <span id="ask-files" class="muted">${esc(askFiles.map(f=>f.name).join(', '))}</span></p>
+  <div class="chips">${chips.map(t=>`<button class="chipb" data-act="askChip" data-q="${esc(t)}"${busyAsk||!hasAI?' disabled title="Open this page in Claude to use AI"':''}>${esc(t)}</button>`).join('')}</div>
+  <div class="askrow"><textarea id="ask-in" placeholder="${hasAI?'Ask anything, or paste their LinkedIn profile text or a screenshot here':'Ask is available inside Claude'}"${hasAI?'':' disabled'}></textarea><button class="pri" data-act="ask"${busyAsk||!hasAI?' disabled title="Open this page in Claude to use AI"':''}>Ask</button></div>
+  <p class="small" style="margin:6px 0 0"><label class="linkb" for="ask-file" style="display:inline;cursor:${hasAI?'pointer':'not-allowed'};${hasAI?'':'opacity:.5;pointer-events:none'}">Attach profile PDF or screenshots</label><input id="ask-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" multiple hidden${hasAI?'':' disabled'}> <span id="ask-files" class="muted">${esc(askFiles.map(f=>f.name).join(', '))}</span></p>
   ${chat.length&&!live?'<button class="linkb" data-act="clearChat">Clear conversation</button>':''}</div>`}
 async function parseProfile(raw,files,b){
     const pdfs=files.filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name)),imgs=files.filter(f=>/^image\//.test(f.type));
@@ -400,12 +400,12 @@ function renderTop(){
 }
 function view(){const h=location.hash.slice(1);return ['setup','find','pipeline'].includes(h)?h:(S.profile?'pipeline':'setup')}
 function render(){
-  pending=false;renderTop();const v=view();
+  renderTop();const v=view();
   document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
   if(S.mode==='loading'||(S.mode==='db'&&!S.loaded)){$('#view').innerHTML='<p class="muted">Opening your desk…</p>';return}
   $('#view').innerHTML=v==='setup'?vSetup():v==='find'?vFind():vPipe();
 }
-function softRender(){render()}
+function softRender(){const a=document.activeElement;if(a&&a.closest&&a.closest('#view')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;render()}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
 function vSetup(){const p=S.profile||{};
@@ -619,8 +619,8 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='search'){S.search=t.value;render();return}
   if(t.dataset.a)return;
   const c0=S.contacts[S.sel];if(!c0)return;
-  if(t.dataset.f){const c={...c0,[t.dataset.f]:t.value};if(t.dataset.f==='email'&&t.value&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t.value)){toast('Enter a valid email address or leave it blank.');return}if(t.dataset.f==='url'&&t.value&&!normUrl(t.value)){toast('Enter a complete LinkedIn URL or leave it blank.');return}if(t.dataset.f==='tagsText')c.tags=t.value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,8);if(t.dataset.f==='stage'&&t.value==='Sent'&&!c.sent)c.sent=today();saveContact(c)}
-  else if(t.dataset.d){saveContact({...c0,drafts:{...(c0.drafts||{}),[t.dataset.d]:t.value}})}});
+  if(t.dataset.f){const c={...c0,[t.dataset.f]:t.value};if(t.dataset.f==='email'&&t.value&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t.value)){toast('Enter a valid email address or leave it blank.');return}if(t.dataset.f==='url'&&t.value&&!normUrl(t.value)){toast('Enter a complete LinkedIn URL or leave it blank.');return}if(t.dataset.f==='tagsText')c.tags=t.value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,8);if(t.dataset.f==='stage'&&t.value==='Sent'&&!c.sent)c.sent=today();saveContact(c,{renderView:false})}
+  else if(t.dataset.d){saveContact({...c0,drafts:{...(c0.drafts||{}),[t.dataset.d]:t.value}},{renderView:false})}});
 document.addEventListener('paste',e=>{if(e.target.id!=='ask-in'&&e.target.id!=='t-raw')return;const fs=[...(e.clipboardData?.files||[])].filter(okFile);if(!fs.length)return;e.preventDefault();
   if(e.target.id==='ask-in'){askFiles=[...askFiles,...fs];const sp=$('#ask-files');if(sp)sp.textContent=askFiles.map(f=>f.name||'pasted image').join(', ');toast('Screenshot attached. Click Ask to add it to her background.')}else{tTake([...tPicked,...fs])}});
 document.addEventListener('keydown',e=>{if(e.target.id==='ask-in'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();ACT.ask()}});
