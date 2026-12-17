@@ -345,7 +345,8 @@ Reply with only JSON: {"name":"","title":"current title","company":"current comp
     const ot=arr(r.other,6);if(ot.length)L.push('Also notable: '+ot.join('; '));
     return {name:s(r.name),title:s(r.title),company:s(r.company),tie:s(r.sharedTie),notes:L.join('\n\n')}}
 let tPicked=[];
-const normUrl=u=>{u=String(u||'').trim();if(!u)return '';if(/^http:\/\//i.test(u))u='https://'+u.slice(7);if(!/^https:\/\//i.test(u)&&/^(www\.)?[a-z0-9-]+\.[a-z]{2,}\//i.test(u))u='https://'+u;return /^https:\/\/[^\s"'<>]+$/i.test(u)?u:''};
+const normUrl=u=>{u=String(u||'').trim();if(!u)return '';if(/^http:\/\//i.test(u))u='https://'+u.slice(7);if(!/^https:\/\//i.test(u)&&/^(www\.)?[a-z0-9-]+\.[a-z]{2,}(\/|$)/i.test(u))u='https://'+u;return /^https:\/\/[^\s"'<>]+$/i.test(u)?u:''};
+const aiAvailable=()=>!!(window.claude&&window.claude.use);
 let samplePromise=null;
 function getSample(){
   if(S.profile?.aiConsent!==true)return Promise.resolve(null);
@@ -394,7 +395,7 @@ function renderTop(){
   const due=cs.filter(isDue).length;
   $('#rail').innerHTML=STAGES.map(s=>{const n=cs.filter(c=>c.stage===s).length;return `<div class="stg"><b>${n}</b><span>${esc(s)}</span><i><em style="width:${Math.round(n/mx*100)}%"></em></i></div>`}).join('')+
     `<div class="stg due"><b>${due}</b><span>${due===1?'follow-up due':'follow-ups due'}</span></div>`;
-  const note=S.note||(S.mode==='local'?'Saved in this browser only. Open this page in Claude to keep your desk across devices.':'');
+  const note=S.note||(S.firebaseUser?'Signed in. Your profile and contacts sync to your account.':(S.mode==='local'?'Saved in this browser only. Create an account to sync across devices.':''));
   $('#note').hidden=!note;$('#note').textContent=note;
 }
 function view(){const h=location.hash.slice(1);return ['setup','find','pipeline'].includes(h)?h:(S.profile?'pipeline':'setup')}
@@ -404,8 +405,7 @@ function render(){
   if(S.mode==='loading'||(S.mode==='db'&&!S.loaded)){$('#view').innerHTML='<p class="muted">Opening your desk…</p>';return}
   $('#view').innerHTML=v==='setup'?vSetup():v==='find'?vFind():vPipe();
 }
-function softRender(){const a=document.activeElement;if(a&&a.closest&&a.closest('#view')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){pending=true;return}render()}
-document.addEventListener('focusout',()=>{if(pending)setTimeout(()=>{if(pending)softRender()},250)});
+function softRender(){render()}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
 function vSetup(){const p=S.profile||{};
@@ -440,14 +440,15 @@ function vFind(){const D=S.draft,t=S.targets,goal=S.goal??(t?.goal||S.profile?.i
   const cos=t&&t.companies?t.companies.map(c=>`<div class="co"><h4>${esc(c.name)}</h4><p>${esc(c.why)}</p>${(c.titles||[]).map(ti=>{const L=links(c.name,ti);return `<div class="ttl">${esc(ti)}<br><a href="${L.li}" target="_blank" rel="noopener">LinkedIn search</a><a href="${L.g}" target="_blank" rel="noopener">Google search</a></div>`}).join('')}<button data-act="prefill" data-co="${esc(c.name)}">Add someone here</button></div>`).join(''):'';
   return `<div class="col"><h2>Find people</h2><label for="goal">What are you looking for?</label>
   <textarea id="goal" placeholder="e.g. Product marketing roles at consumer tech companies in NYC, ideally people who came from finance">${esc(goal)}</textarea>
-  <div class="acts"><button class="pri" data-act="targets">${t?'Suggest again':'Suggest targets'}</button></div></div>
+  ${aiAvailable()?'':`<div class="alert">AI features are unavailable on this page. Open the desk inside Claude to suggest targets, read profiles or build briefs.</div>`}
+  <div class="acts"><button class="pri" data-act="targets"${aiAvailable()?'':' disabled title="Open this page in Claude to use AI"'}>${t?'Suggest again':'Suggest targets'}</button></div></div>
   ${t?`<h3>Strategy</h3><p class="col">${esc(t.summary)}</p>${t.angles?.length?`<p class="small"><b>Prioritise:</b> ${t.angles.map(esc).join(' · ')}</p>`:''}<div class="cos">${cos}</div><p class="small muted">Search links open LinkedIn or Google in a new tab. LinkedIn searches include your first school, to surface alumni.</p>`:''}
   <div id="add" class="col"><h3>Add a person</h3>
   <div class="cap"><h4>Fill in from their LinkedIn</h4>
   <p class="small muted">On their profile, click <b>More → Save to PDF</b>, then drop the file here. Screenshots of the profile or copied profile text work too.</p>
   <label class="drop" id="drop" for="a-file"><input id="a-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" multiple hidden><span>${picked.length?esc(picked.map(f=>f.name).join(', ')):'Drop a profile PDF or screenshots, or click to choose'}</span></label>
   <label for="a-raw">Or paste profile text</label><textarea id="a-raw" data-a="raw" style="min-height:64px">${esc(D.raw)}</textarea>
-  <div class="acts" style="margin-top:10px"><button class="pri" data-act="readProfile">Read profile and fill in</button>${picked.length||D.raw?'<button data-act="clearPick">Clear</button>':''}</div></div>
+  <div class="acts" style="margin-top:10px"><button class="pri" data-act="readProfile"${aiAvailable()?'':' disabled title="Open this page in Claude to use AI"'}>Read profile and fill in</button>${picked.length||D.raw?'<button data-act="clearPick">Clear</button>':''}</div></div>
   <div class="g2"><div><label for="a-name">Name</label><input id="a-name" data-a="name" value="${esc(D.name)}"></div><div><label for="a-title">Title</label><input id="a-title" data-a="title" value="${esc(D.title)}"></div>
   <div><label for="a-co">Company</label><input id="a-co" data-a="company" value="${esc(D.company)}"></div><div><label for="a-tags">Tags <small>(comma separated)</small></label><input id="a-tags" data-a="tags" value="${esc(D.tags||'')}" placeholder="alumni, hiring, product"></div>
   <div><label for="a-url">LinkedIn URL</label><input id="a-url" data-a="url" value="${esc(D.url)}" placeholder="https://www.linkedin.com/in/…"></div>
@@ -479,7 +480,7 @@ function vTicket(c){if(!c)return '';const r=c.research,d=c.drafts||{},n=daysSinc
   <p class="small muted">The AI can’t open LinkedIn links. On their profile click <b>More, then Save to PDF</b>, and drop the file here. Screenshots or copied profile text work too.</p>
   <label class="drop" id="t-drop" for="t-file"><input id="t-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" multiple hidden><span>${tPicked.length?esc(tPicked.map(f=>f.name).join(', ')):'Drop a profile PDF or screenshots, or click to choose'}</span></label>
   <label for="t-raw">Or paste profile text</label><textarea id="t-raw" style="min-height:60px"></textarea>
-  <div class="acts" style="margin-top:10px"><button class="pri" data-act="updateFromLi">Read profile and update research</button></div></details>
+  <div class="acts" style="margin-top:10px"><button class="pri" data-act="updateFromLi"${aiAvailable()?'':' disabled title="Open this page in Claude to use AI"'}>Read profile and update research</button></div></details>
   ${isDue(c)?`<div class="alert">It's been ${n} days since you reached out. A follow-up draft is below. <button class="linkb" data-act="snooze" style="color:var(--cherry);margin-left:8px">Snooze 3 days</button></div>`:''}
   <div class="g2"><div><label for="t-name">Name</label><input id="t-name" data-f="name" value="${esc(c.name||'')}"></div><div><label for="t-title">Title</label><input id="t-title" data-f="title" value="${esc(c.title||'')}"></div>
   <div><label for="t-co">Company</label><input id="t-co" data-f="company" value="${esc(c.company||'')}"></div><div><label for="t-stage">Stage</label><select id="t-stage" data-f="stage">${STAGES.map(s=>`<option${s===c.stage?' selected':''}>${s}</option>`).join('')}</select></div>
@@ -490,11 +491,11 @@ function vTicket(c){if(!c)return '';const r=c.research,d=c.drafts||{},n=daysSinc
   <label for="t-notes">Notes and profile text</label><textarea id="t-notes" data-f="notes">${esc(c.notes||'')}</textarea>
   <label for="t-tags">Tags <small>(comma separated)</small></label><input id="t-tags" data-f="tagsText" value="${esc((c.tags||[]).join(', '))}" placeholder="alumni, hiring, product">
   ${c.tags?.length?`<div class="tagrow">${c.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>`:''}
-  <div class="meetingbox"><h3 style="margin-top:0">Chat plan</h3><div class="acts" style="margin:0 0 10px"><button class="pri" data-act="prepBrief">Build pre-call brief</button></div>${c.prepBrief?`<div class="activity"><small>Pre-call brief</small>${esc(c.prepBrief)}</div>`:''}
+  <div class="meetingbox"><h3 style="margin-top:0">Chat plan</h3><div class="acts" style="margin:0 0 10px"><button class="pri" data-act="prepBrief"${aiAvailable()?'':' disabled title="Open this page in Claude to use AI"'}>Build pre-call brief</button></div>${c.prepBrief?`<div class="activity"><small>Pre-call brief</small>${esc(c.prepBrief)}</div>`:''}
   <div class="g2"><div><label for="t-chat-date">Meeting date</label><input id="t-chat-date" type="date" data-f="chatDate" value="${esc(c.chatDate||'')}"></div><div><label for="t-chat-time">Meeting time</label><input id="t-chat-time" type="time" data-f="chatTime" value="${esc(c.chatTime||'')}" ></div></div><div class="acts"><button data-act="bookChat">Mark chat booked</button><button data-act="calendar">Add to calendar</button></div><label for="t-goals">My goal for this chat</label><textarea id="t-goals" data-f="chatGoal" style="min-height:72px" placeholder="What do I want to learn or decide?">${esc(c.chatGoal||'')}</textarea><label for="t-meeting-notes">Post-chat notes</label><textarea id="t-meeting-notes" data-f="meetingNotes" style="min-height:96px" placeholder="Key takeaways, follow-ups and next steps">${esc(c.meetingNotes||'')}</textarea></div>
   ${c.sequence?.length?`<details class="libox"><summary>Activity history</summary>${c.sequence.slice().reverse().map(x=>`<div class="activity"><small>${esc(x.date)}</small>${esc(x.action)}</div>`).join('')}</details>`:''}
   ${busy.has(c.id)?'<div class="alert" style="border-color:var(--crema);background:color-mix(in srgb,var(--crema) 18%,transparent)">Researching and writing your intro…</div>':''}
-  <div class="acts">${!r&&!c.drafts?'<button class="pri" data-act="prepNow">Research & write intro</button>':`<button data-act="research">Re-research</button><button class="pri" data-act="draft">Redraft</button>`}${c.stage==='Sent'?'<button data-act="reply">Got a reply</button>':'<button data-act="sent">Mark sent today</button>'}<button data-act="del">Delete</button></div>
+  <div class="acts">${!r&&!c.drafts?`<button class="pri" data-act="prepNow"${aiAvailable()?'':' disabled title="Open this page in Claude to use AI"'}>Research & write intro</button>`:`<button data-act="research"${aiAvailable()?'':' disabled title="Open this page in Claude to use AI"'}>Re-research</button><button class="pri" data-act="draft"${aiAvailable()?'':' disabled title="Open this page in Claude to use AI"'}>Redraft</button>`}${c.stage==='Sent'?'<button data-act="reply">Got a reply</button>':'<button data-act="sent">Mark sent today</button>'}<button data-act="del">Delete</button></div>
   ${r?`<div class="fit"><span class="dots">${[1,2,3,4,5].map(i=>`<i class="${i<=(c.fit||0)?'on':''}"></i>`).join('')}</span><b>Fit ${esc(c.fit||'?')}/5</b></div><p class="small">${esc(r.fitWhy)}</p>
   <div class="res">${ul('Shared ties',r.sharedTies)}${ul('Talking points',r.talkingPoints)}${ul('Check before sending',r.unknowns)}</div>${vQs(r.questions)}`:''}
   ${vAsk(c)}
@@ -512,7 +513,7 @@ const ACT={
   async saveProfile(auto=false){const v=id=>$('#'+id)?.value?.trim()||'';
     const ok=await saveProfile({name:v('p-name'),schools:v('p-schools'),experience:v('p-exp'),background:v('p-bg'),interests:v('p-int'),tone:v('p-tone'),followDays:Math.min(30,Math.max(2,Number(v('p-days'))||7)),outreachGoal:Math.max(1,Number(v('p-outreach'))||5),chatGoal:Math.max(1,Number(v('p-chats'))||3),voice:v('p-voice'),saveLocalData:$('#p-save')?.checked!==false,aiConsent:$('#p-ai')?.checked===true});
     if(ok&&!S.firebaseUser&&!auto)toast('Profile saved in this browser')},
-  async targets(b){const goal=$('#goal').value.trim();S.goal=goal;if(!goal){toast('Describe what you are looking for first.');return}
+  async targets(b){if(!aiAvailable()){toast('AI is unavailable in this view. Open the desk inside Claude.');return}const goal=$('#goal').value.trim();S.goal=goal;if(!goal){toast('Describe what you are looking for first.');return}
     const r=await ask(`You help a job seeker plan networking coffee chats. Based on their profile and goal, suggest where to look for people to talk to.
 Rules: never name specific individuals. Suggest real, well-known organizations that fit the goal. Tie each "why" to the seeker's background in one sentence. Job titles should be ones people actually hold on LinkedIn.
 SEEKER PROFILE:
@@ -523,21 +524,25 @@ Reply with only JSON: {"summary":"two sentences on the networking strategy","ang
     S.goal=null;saveTargets({goal,summary:String(r.summary||''),angles:arr(r.angles,5),companies:r.companies.slice(0,10).map(x=>({name:String(x?.name||''),why:String(x?.why||''),titles:arr(x?.titles,3)})).filter(x=>x.name),at:today()})},
   prefill(b){S.draft.company=b.dataset.co;S.goal=$('#goal')?.value??S.goal;render();const a=$('#add');a&&a.scrollIntoView({behavior:'smooth'})},
   clearPick(){picked=[];S.draft.raw='';render();$('#add')?.scrollIntoView()},
-  async readProfile(b){const D=S.draft;const P=await parseProfile(D.raw,picked,b);if(!P)return;
+  async readProfile(b){const D=S.draft;if(!aiAvailable()){toast('AI is unavailable here. Your pasted text has been kept. Open the desk inside Claude to read profiles.');return}
+    const P=await parseProfile(D.raw,picked,b);if(!P){if(D.raw.trim()){S.draft={...D,notes:(D.notes?D.notes+'\n\n':'')+D.raw.trim(),raw:D.raw};toast('Profile text kept, but the AI could not read it. Review the pasted text in Background.')}return}
     S.draft={...D,name:P.name||D.name,title:P.title||D.title,company:P.company||D.company,source:D.source||P.tie,notes:P.notes||D.notes,raw:''};
     picked=[];render();$('#add')?.scrollIntoView({behavior:'smooth'});toast('Profile read. Check the details, then add.')},
-  async updateFromLi(b){const id=S.sel,c=S.contacts[id];if(!c)return;
+  async updateFromLi(b){if(!aiAvailable()){toast('AI is unavailable here. Pasted text has been kept. Open the desk inside Claude.');return}const id=S.sel,c=S.contacts[id];if(!c)return;
     const P=await parseProfile($('#t-raw')?.value||'',tPicked,b);if(!P||!P.notes){if(P)toast('Nothing useful found in that profile.');return}
     tPicked=[];const c2={...S.contacts[id],name:P.name||c.name,title:P.title||c.title,company:P.company||c.company,source:c.source||P.tie,notes:P.notes};
     await saveContact(c2);toast('Profile added. Updating the research and drafts…');prep(id)},
   copyUrl(){const c=S.contacts[S.sel];const u=normUrl(c&&c.url);if(!u)return;navigator.clipboard.writeText(u).then(()=>toast('Link copied. Paste it into your browser.')).catch(()=>toast(u))},
   add(){const D=S.draft,v=k=>String(D[k]||'').trim();if(!v('name')){toast('Add a name first.');return}
-    const c={id:uid(),name:v('name'),title:v('title'),company:v('company'),url:v('url'),email:v('email'),source:v('source'),notes:v('notes'),tags:v('tags').split(',').map(x=>x.trim()).filter(Boolean).slice(0,8),stage:'To research',sequence:[{date:today(),action:'Added to pipeline'}],created:today()};
+    const email=v('email'),url=v('url'),pasted=v('raw');
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Enter a valid email address or leave it blank.');return}
+    if(url&&!normUrl(url)){toast('Enter a complete LinkedIn URL or leave it blank.');return}
+    const c={id:uid(),name:v('name'),title:v('title'),company:v('company'),url:normUrl(url),email,source:v('source'),notes:(v('notes')+(pasted?'\n\n'+pasted:'')).trim(),tags:v('tags').split(',').map(x=>x.trim()).filter(Boolean).slice(0,8),stage:'To research',sequence:[{date:today(),action:'Added to pipeline'}],created:today()};
     S.draft=blankDraft();picked=[];S.sel=c.id;saveContact(c);location.hash='#pipeline';
     getSample().then(s=>{if(s)prep(c.id);else toast('Added to your pipeline')})},
-  async prepNow(){if(S.sel)prep(S.sel)},
+  async prepNow(){if(!aiAvailable()){toast('AI is unavailable here. Open the desk inside Claude.');return}if(S.sel)prep(S.sel)},
   open(b){S.sel=b.dataset.id;render();if(innerWidth<900)$('#ticket')?.scrollIntoView({behavior:'smooth'})},
-  async research(b){const c=S.contacts[S.sel];if(!c)return;
+  async research(b){if(!aiAvailable()){toast('AI is unavailable here. Open the desk inside Claude.');return}const c=S.contacts[S.sel];if(!c)return;
     const r=await ask(`You help a job seeker prepare to request a coffee chat. Assess the contact below.
 Rules: use ONLY the contact information given for facts about this person; never invent their employers, schools or posts. General knowledge about the company is fine but say "generally" and keep it brief. If information is thin, say what to check in "unknowns".
 SEEKER PROFILE:
@@ -548,7 +553,7 @@ QUESTIONS: write 8 questions a sharp MBA student would ask this specific person,
 Reply with only JSON: {"fit":1-5 integer for how useful a chat with this person is for the seeker's goals,"fitWhy":"one sentence","sharedTies":["real overlaps between seeker and contact, or empty"],"talkingPoints":["3 specific openers, each naming a real detail about them"],"questions":[{"theme":"Their path | Their role now | Company & industry | Your move","q":"the question","hook":"the detail it builds on, under 8 words"}],"unknowns":["things to verify before reaching out"]}`,b);
     if(!r)return;const c2={...S.contacts[c.id]};c2.fit=Math.min(5,Math.max(1,Math.round(Number(r.fit)||3)));
     c2.research={fitWhy:String(r.fitWhy||''),sharedTies:arr(r.sharedTies,5),talkingPoints:arr(r.talkingPoints,4),questions:qList(r.questions),unknowns:arr(r.unknowns,4)};saveContact(c2)},
-  async draft(b){const c=S.contacts[S.sel];if(!c)return;
+  async draft(b){if(!aiAvailable()){toast('AI is unavailable here. Open the desk inside Claude.');return}const c=S.contacts[S.sel];if(!c)return;
     const r=await ask(`Write coffee chat outreach from this job seeker to this contact.
 Rules: match the seeker's tone and writing sample; say specifically why this person; one clear ask for a 15–20 minute call; no flattery clichés; never state facts about the contact that are not in the contact info or research; no bracketed placeholders.
 SEEKER PROFILE:
@@ -562,10 +567,10 @@ Reply with only JSON: {"linkedin":"LinkedIn connection note, 300 characters or f
   sent(){const c={...S.contacts[S.sel]};c.stage='Sent';c.sent=today();c.sequence=[...(c.sequence||[]),{date:today(),action:'Outreach sent'}].slice(-20);saveContact(c);toast('Marked as sent. A follow-up reminder is set.')},
   reply(){const c={...S.contacts[S.sel]};c.stage='Replied';c.sequence=[...(c.sequence||[]),{date:today(),action:'Received a reply'}].slice(-20);saveContact(c)},
   snooze(){const c={...S.contacts[S.sel]};const d=new Date();d.setDate(d.getDate()+3);c.snoozeUntil=fmt(d);c.sequence=[...(c.sequence||[]),{date:today(),action:'Follow-up snoozed for 3 days'}].slice(-20);saveContact(c);toast('Follow-up snoozed')},
-  async prepBrief(){const c=S.contacts[S.sel];if(!c)return;const b=document.querySelector('[data-act=prepBrief]');const r=await ask(`Create a concise pre-call brief for a coffee chat. Use only the facts provided. Under 220 words. SEEKER: ${profText()} CONTACT: ${conText(c)} RESEARCH: ${JSON.stringify(c.research||{})} USER'S CHAT GOAL: ${c.chatGoal||'Learn more and build rapport'} Reply with only JSON: {"brief":"GOAL: ...\\nANGLES: ...\\nQUESTIONS: ...\\nWATCH FOR: ...\\nNEXT STEP: ..."}`,b);if(!r||typeof r==='object'&&typeof r.brief==='undefined')return;const c2={...c,prepBrief:String(r.brief||r).trim()};saveContact(c2)},
+  async prepBrief(){if(!aiAvailable()){toast('AI is unavailable here. Open the desk inside Claude.');return}const c=S.contacts[S.sel];if(!c)return;const b=document.querySelector('[data-act=prepBrief]');const r=await ask(`Create a concise pre-call brief for a coffee chat. Use only the facts provided. Under 220 words. SEEKER: ${profText()} CONTACT: ${conText(c)} RESEARCH: ${JSON.stringify(c.research||{})} USER'S CHAT GOAL: ${c.chatGoal||'Learn more and build rapport'} Reply with only JSON: {"brief":"GOAL: ...\\nANGLES: ...\\nQUESTIONS: ...\\nWATCH FOR: ...\\nNEXT STEP: ..."}`,b);if(!r||typeof r==='object'&&typeof r.brief==='undefined')return;const c2={...c,prepBrief:String(r.brief||r).trim()};saveContact(c2)},
   bookChat(){const c={...S.contacts[S.sel]};c.stage='Chat booked';c.sequence=[...(c.sequence||[]),{date:today(),action:'Chat booked'}].slice(-20);saveContact(c);toast('Chat moved to Chat booked')},
-  calendar(){const c=S.contacts[S.sel];if(!c){return}const date=c.chatDate||today();const time=c.chatTime||'12:00';const start=new Date(date+'T'+time);const end=new Date(start.getTime()+30*60000);const stamp=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const escI=v=>String(v||'').replace(/\\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Coffee Chat Desk//EN','BEGIN:VEVENT',`UID:${c.id}@coffee-chat-desk`,`DTSTAMP:${stamp(new Date())}`,`DTSTART:${stamp(start)}`,`DTEND:${stamp(end)}`,`SUMMARY:${escI('Coffee chat with '+c.name)}`,`DESCRIPTION:${escI((c.chatGoal||'Coffee chat')+'\\nContact: '+c.title+' at '+c.company)}`,'END:VEVENT','END:VCALENDAR'].join('\r\n');const blob=new Blob([ics],{type:'text/calendar'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=(c.name||'coffee-chat').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'.ics';a.click();URL.revokeObjectURL(url);toast('Calendar event downloaded')},
-  del(b){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Click again to delete';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}delContact(S.sel)},
+  calendar(){const c=S.contacts[S.sel];if(!c){return}if(!c.chatDate){toast('Set a meeting date before adding to your calendar.');return}const date=c.chatDate;const time=c.chatTime||'12:00';const start=new Date(date+'T'+time);const end=new Date(start.getTime()+30*60000);const stamp=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const escI=v=>String(v||'').replace(/\\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Coffee Chat Desk//EN','BEGIN:VEVENT',`UID:${c.id}@coffee-chat-desk`,`DTSTAMP:${stamp(new Date())}`,`DTSTART:${stamp(start)}`,`DTEND:${stamp(end)}`,`SUMMARY:${escI('Coffee chat with '+c.name)}`,`DESCRIPTION:${escI((c.chatGoal||'Coffee chat')+'\\nContact: '+c.title+' at '+c.company)}`,'END:VEVENT','END:VCALENDAR'].join('\r\n');const blob=new Blob([ics],{type:'text/calendar'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=(c.name||'coffee-chat').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'.ics';a.click();URL.revokeObjectURL(url);toast('Calendar event downloaded')},
+  del(b){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Click again to delete';toast('Click Delete once more to confirm.');setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}delContact(S.sel)},
   examples(){const fn=String(S.profile?.name||'Alex').split(' ')[0]||'Alex';const ex=[
     {name:'Maya Chen',title:'Senior Product Manager',company:'Northwind Health',source:'Both moved from finance into a new function',stage:'Ready to send',fit:5,
      notes:'Headline: Product @ Northwind Health | ex-investment banker\n\nLocation: New York, NY\n\nAbout: Moved from investment banking into product management in 2021. Leads the patient app team. Writes often about career switching and learning on the job.\n\nExperience:\n- Senior Product Manager, Northwind Health (2023–present)\n- Product Manager, Northwind Health (2021–2023)\n- Associate, Investment Banking, Halvorsen & Co. (2017–2021)\n\nEducation:\n- Columbia Business School, MBA (2019–2021)\n- University of Michigan, BBA (2013–2017)\n\nAlso notable: mentors career switchers through her MBA alumni network',
@@ -614,7 +619,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='search'){S.search=t.value;render();return}
   if(t.dataset.a)return;
   const c0=S.contacts[S.sel];if(!c0)return;
-  if(t.dataset.f){const c={...c0,[t.dataset.f]:t.value};if(t.dataset.f==='tagsText')c.tags=t.value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,8);if(t.dataset.f==='stage'&&t.value==='Sent'&&!c.sent)c.sent=today();saveContact(c)}
+  if(t.dataset.f){const c={...c0,[t.dataset.f]:t.value};if(t.dataset.f==='email'&&t.value&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t.value)){toast('Enter a valid email address or leave it blank.');return}if(t.dataset.f==='url'&&t.value&&!normUrl(t.value)){toast('Enter a complete LinkedIn URL or leave it blank.');return}if(t.dataset.f==='tagsText')c.tags=t.value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,8);if(t.dataset.f==='stage'&&t.value==='Sent'&&!c.sent)c.sent=today();saveContact(c)}
   else if(t.dataset.d){saveContact({...c0,drafts:{...(c0.drafts||{}),[t.dataset.d]:t.value}})}});
 document.addEventListener('paste',e=>{if(e.target.id!=='ask-in'&&e.target.id!=='t-raw')return;const fs=[...(e.clipboardData?.files||[])].filter(okFile);if(!fs.length)return;e.preventDefault();
   if(e.target.id==='ask-in'){askFiles=[...askFiles,...fs];const sp=$('#ask-files');if(sp)sp.textContent=askFiles.map(f=>f.name||'pasted image').join(', ');toast('Screenshot attached. Click Ask to add it to her background.')}else{tTake([...tPicked,...fs])}});
