@@ -9,8 +9,18 @@
       "firestore.rules",
       "**/.*",
       "**/node_modules/**",
-      "index (1).html"
+      "index (1).html",
+      "server.js",
+      "ocr.js",
+      "package.json",
+      "coffee-chat-desk-app/**",
+      "coffee-chat-desk-app.zip"
     ],
-    "rewrites": [{ "source": "**", "destination": "/index.html" }]
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
   }
 }

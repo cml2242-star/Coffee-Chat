@@ -1,0 +1,12 @@
+{
+  "name": "coffee-chat-desk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Networking pipeline for coffee chats, with Claude-powered research and drafts",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

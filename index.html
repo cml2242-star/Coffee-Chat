@@ -272,7 +272,7 @@ Company: ${c.company||''}
 How the seeker found them / any shared tie: ${c.source||''}
 Notes and pasted profile text: ${String(c.notes||'').slice(0,6000)}`}
 
-const errText=e=>{const c=e&&e.code;return c==='not_granted'?'Allow Claude for this page to use the AI steps.':c==='rate_limited'?'Too many requests. Wait a minute and try again.':c==='invalid_json'?'That answer came back garbled. Try again.':c==='sampling_disabled'?'Claude is not available on this account.':c==='refused'?'Claude couldn’t answer that one. Try rephrasing.':'Something went wrong. Try again.'};
+const errText=e=>{const c=e&&e.code;return c==='not_granted'?'Allow Claude for this page to use the AI steps.':c==='rate_limited'?'Too many requests. Wait a minute and try again.':c==='invalid_json'?'That answer came back garbled. Try again.':c==='sampling_disabled'?'Claude is not available on this account.':c==='refused'?'Claude couldn’t answer that one. Try rephrasing.':c==='no_key'?'Add your ANTHROPIC_API_KEY to .env and restart the server.':c==='bad_key'?'Your Anthropic API key was rejected. Check it in .env.':c==='too_large'?'Those files are too large. Use fewer or smaller screenshots.':c==='network'?'Can’t reach the server. Is npm start running?':'Something went wrong. Try again.'};
 let askFiles=[];
 const looksLikeProfile=q=>q.length>180&&/experience|education/i.test(q)&&/\b(19|20)\d\d\b/.test(q);
 async function absorbProfile(id,raw,files,btn){
@@ -289,7 +289,7 @@ async function askAbout(q,files){
   if(files.length||looksLikeProfile(q)){const btn=document.querySelector('[data-act=ask]')||document.createElement('button');
     askFiles=[];const el=$('#ask-in');if(el)el.value='';
     await absorbProfile(id,files.length?q:q,files,btn);return}
-  const s=await getSample();if(!s){toast('AI is not available in this view. Open the link at claude.ai while signed in.');return}
+  const s=await getSample();if(!s){toast(S.profile?.aiConsent!==true?'Turn on the AI permission in your profile first.':'AI is not available here. Run npm start and open http://localhost:3000.');return}
   S.asking={id,q,text:''};render();document.getElementById('live')?.scrollIntoView({behavior:'smooth',block:'center'});
   const hist=(c.chat||[]).slice(-6).map(m=>`Q: ${m.q}\nA: ${m.a}`).join('\n\n');
   const prompt=`You are helping a job seeker prepare for a coffee chat with the contact below. Answer the seeker's latest question directly and concisely: under 150 words unless they ask for more, plain text, short "- " bullets where helpful, no headings.
@@ -310,10 +310,10 @@ LATEST QUESTION: ${q}`;
 function vAsk(c){
   const fn=String(c.name||'').split(' ')[0]||'them',live=S.asking&&S.asking.id===c.id,busyAsk=!!S.asking,chat=c.chat||[],hasAI=aiAvailable();
   const chips=['More questions about their career moves','What should I avoid bringing up?','How should I open the call?','Make the LinkedIn note more casual'];
-  return `<div class="askbox"><h3>Ask about ${esc(fn)}</h3><p class="small muted" style="margin:0">${hasAI?'Follow-up questions use your profile, their background, the research and the drafts.':'AI is unavailable in this page. Open Coffee Chat Desk inside Claude to use Ask about.'}</p>
+  return `<div class="askbox"><h3>Ask about ${esc(fn)}</h3><p class="small muted" style="margin:0">${hasAI?'Follow-up questions use your profile, their background, the research and the drafts.':'AI is unavailable here. Run npm start and open http://localhost:3000 to use Ask about.'}</p>
   <div class="thread">${chat.map(m=>`<div class="qa"><p class="uq">${esc(m.q)}</p><div class="ua">${esc(m.a)}</div></div>`).join('')}${live?`<div class="qa"><p class="uq">${esc(S.asking.q)}</p><div class="ua" id="live">${esc(S.asking.text||'Thinking…')}</div></div>`:''}</div>
-  <div class="chips">${chips.map(t=>`<button class="chipb" data-act="askChip" data-q="${esc(t)}"${busyAsk||!hasAI?' disabled title="Open this page in Claude to use AI"':''}>${esc(t)}</button>`).join('')}</div>
-  <div class="askrow"><textarea id="ask-in" placeholder="${hasAI?'Ask anything, or paste their LinkedIn profile text or a screenshot here':'Ask is available inside Claude'}"${hasAI?'':' disabled'}></textarea><button class="pri" data-act="ask"${busyAsk||!hasAI?' disabled title="Open this page in Claude to use AI"':''}>Ask</button></div>
+  <div class="chips">${chips.map(t=>`<button class="chipb" data-act="askChip" data-q="${esc(t)}"${busyAsk||!hasAI?' disabled title="Run the local server to use AI"':''}>${esc(t)}</button>`).join('')}</div>
+  <div class="askrow"><textarea id="ask-in" placeholder="${hasAI?'Ask anything, or paste their LinkedIn profile text or a screenshot here':'Ask needs the local server running'}"${hasAI?'':' disabled'}></textarea><button class="pri" data-act="ask"${busyAsk||!hasAI?' disabled title="Run the local server to use AI"':''}>Ask</button></div>
   <p class="small" style="margin:6px 0 0"><label class="linkb" for="ask-file" style="display:inline;cursor:${hasAI?'pointer':'not-allowed'};${hasAI?'':'opacity:.5;pointer-events:none'}">Attach profile PDF or screenshots</label><input id="ask-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" multiple hidden${hasAI?'':' disabled'}> <span id="ask-files" class="muted">${esc(askFiles.map(f=>f.name).join(', '))}</span></p>
   ${chat.length&&!live?'<button class="linkb" data-act="clearChat">Clear conversation</button>':''}</div>`}
 async function parseProfile(raw,files,b){
@@ -324,7 +324,9 @@ async function parseProfile(raw,files,b){
       try{for(const f of pdfs)text+='\n'+await pdfText(f)}catch(e){toast('Could not read that PDF. Try screenshots or pasted text.')}
       b.disabled=false;b.textContent=old}
     let extra={};
-    if(imgs.length){const lim=sampleFn&&sampleFn.limits?await sampleFn.limits().catch(()=>null):null;
+    if(imgs.length){const s=await getSample();
+      if(!s){toast(S.profile?.aiConsent!==true?'Turn on the AI permission in your profile first.':'AI is not available here. Run npm start and open http://localhost:3000.');return null}
+      const lim=s.limits?await s.limits().catch(()=>null):null;
       if(lim&&lim.images)extra.images=imgs.slice(0,lim.images.maxCount);else if(!text.trim()){toast('Screenshots aren’t supported here. Use the PDF or pasted text.');return null}}
     if(!text.trim()&&!extra.images)return null;
     const r=await ask(`Extract a clean professional profile of ONE person from this LinkedIn profile (text and/or screenshots). Ignore navigation, ads, "People also viewed", recommendations from others and anyone else's names. Only include facts that appear; never guess. Then compare with the job seeker below to name the strongest real overlap.
@@ -346,17 +348,49 @@ Reply with only JSON: {"name":"","title":"current title","company":"current comp
     return {name:s(r.name),title:s(r.title),company:s(r.company),tie:s(r.sharedTie),notes:L.join('\n\n')}}
 let tPicked=[];
 const normUrl=u=>{u=String(u||'').trim();if(!u)return '';if(/^http:\/\//i.test(u))u='https://'+u.slice(7);if(!/^https:\/\//i.test(u)&&/^(www\.)?[a-z0-9-]+\.[a-z]{2,}(\/|$)/i.test(u))u='https://'+u;return /^https:\/\/[^\s"'<>]+$/i.test(u)?u:''};
-const aiAvailable=()=>!!(window.claude&&window.claude.use);
+// ---- Claude API client for local use: talks to server.js, which holds the API key ----
+const API_URL='/api/messages';let serverAI=false;
+function apiErr(status,body){const t=body&&body.error&&body.error.type,m=body&&body.error&&body.error.message;
+  const e=new Error(m||('HTTP '+status));
+  e.code=t==='no_key'?'no_key':status===401?'bad_key':(status===429||status===529||t==='overloaded_error'||t==='rate_limit_error')?'rate_limited':status===413?'too_large':t==='network'?'network':'api_error';
+  return e}
+function fileToBlock(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok({type:'image',source:{type:'base64',media_type:/^image\/(png|jpeg|gif|webp)$/.test(f.type)?f.type:'image/png',data:String(r.result).split(',')[1]}});r.onerror=no;r.readAsDataURL(f)})}
+async function callClaude(prompt,opts={}){
+  const stream=typeof opts.onText==='function',content=[];
+  for(const f of opts.images||[])content.push(await fileToBlock(f));
+  content.push({type:'text',text:prompt});
+  let r;
+  try{r=await fetch(API_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:[{role:'user',content}],max_tokens:opts.max_tokens||4096,stream})})}
+  catch(e){const x=new Error('Network error');x.code='network';throw x}
+  if(!r.ok){let b=null;try{b=await r.json()}catch(e){}throw apiErr(r.status,b)}
+  if(!stream){const j=await r.json();if(j.stop_reason==='refusal'){const x=new Error('refused');x.code='refused';throw x}
+    return (j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('')}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='';
+  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;
+      let ev;try{ev=JSON.parse(line.slice(5))}catch(e){continue}
+      if(ev.type==='content_block_delta'&&ev.delta&&ev.delta.type==='text_delta'){text+=ev.delta.text;opts.onText({text})}
+      else if(ev.type==='error')throw apiErr(500,ev)}}
+  return text}
+const claudeAPI=Object.assign(async(prompt,opts={})=>({text:await callClaude(prompt,opts)}),{
+  async json(prompt,opts={}){const t=await callClaude(prompt+'\n\nRespond with the JSON object only: no code fences, no other text.',opts);
+    const a=t.indexOf('{'),b=t.lastIndexOf('}');try{return JSON.parse(t.slice(a,b+1))}catch(e){const x=new Error('invalid json');x.code='invalid_json';throw x}},
+  async limits(){return {images:{maxCount:5}}}});
+async function probeServer(){if(location.protocol==='file:')return false;
+  try{const r=await fetch('/api/health',{cache:'no-store'});const j=r.ok?await r.json():null;serverAI=!!(j&&j.ok)}catch(e){serverAI=false}
+  return serverAI}
+const aiAvailable=()=>serverAI||!!(window.claude&&window.claude.use);
 let samplePromise=null;
 function getSample(){
   if(S.profile?.aiConsent!==true)return Promise.resolve(null);
   if(sampleFn)return Promise.resolve(sampleFn);
+  if(serverAI){sampleFn=claudeAPI;return Promise.resolve(sampleFn)}
   const C=window.claude;if(!C||!C.use)return Promise.resolve(null);
   if(!samplePromise)samplePromise=C.use('sample').then(s=>{sampleFn=s;if(!s)samplePromise=null;return s}).catch(()=>{samplePromise=null;return null});
   return samplePromise}
 async function ask(prompt,btn,extra){
   if(!sampleFn){const old=btn.textContent;btn.disabled=true;btn.textContent='Connecting…';await getSample();btn.disabled=false;btn.textContent=old}
-  if(!sampleFn){toast('AI is not available in this view. Open the link at claude.ai while signed in, not as a standalone full-page tab.');return null}
+  if(!sampleFn){toast(S.profile?.aiConsent!==true?'Turn on the AI permission in your profile first.':aiAvailable()?'Could not connect to Claude. Try again.':'AI is not available here. Run npm start and open http://localhost:3000.');return null}
   const old=btn.textContent;btn.disabled=true;btn.textContent='Thinking…';
   try{return await sampleFn.json(prompt,{cache:false,...(extra||{})})}
   catch(e){toast(errText(e));return null}
@@ -440,15 +474,15 @@ function vFind(){const D=S.draft,t=S.targets,goal=S.goal??(t?.goal||S.profile?.i
   const cos=t&&t.companies?t.companies.map(c=>`<div class="co"><h4>${esc(c.name)}</h4><p>${esc(c.why)}</p>${(c.titles||[]).map(ti=>{const L=links(c.name,ti);return `<div class="ttl">${esc(ti)}<br><a href="${L.li}" target="_blank" rel="noopener">LinkedIn search</a><a href="${L.g}" target="_blank" rel="noopener">Google search</a></div>`}).join('')}<button data-act="prefill" data-co="${esc(c.name)}">Add someone here</button></div>`).join(''):'';
   return `<div class="col"><h2>Find people</h2><label for="goal">What are you looking for?</label>
   <textarea id="goal" placeholder="e.g. Product marketing roles at consumer tech companies in NYC, ideally people who came from finance">${esc(goal)}</textarea>
-  ${aiAvailable()?'':`<div class="alert">AI features are unavailable on this page. Open the desk inside Claude to suggest targets, read profiles or build briefs.</div>`}
-  <div class="acts"><button class="pri" data-act="targets"${aiAvailable()?'':' disabled title="Open this page in Claude to use AI"'}>${t?'Suggest again':'Suggest targets'}</button></div></div>
+  ${aiAvailable()?'':`<div class="alert">AI features are unavailable on this page. Run npm start and open http://localhost:3000 to suggest targets, read profiles or build briefs.</div>`}
+  <div class="acts"><button class="pri" data-act="targets"${aiAvailable()?'':' disabled title="Run the local server to use AI"'}>${t?'Suggest again':'Suggest targets'}</button></div></div>
   ${t?`<h3>Strategy</h3><p class="col">${esc(t.summary)}</p>${t.angles?.length?`<p class="small"><b>Prioritise:</b> ${t.angles.map(esc).join(' · ')}</p>`:''}<div class="cos">${cos}</div><p class="small muted">Search links open LinkedIn or Google in a new tab. LinkedIn searches include your first school, to surface alumni.</p>`:''}
   <div id="add" class="col"><h3>Add a person</h3>
   <div class="cap"><h4>Fill in from their LinkedIn</h4>
   <p class="small muted">On their profile, click <b>More → Save to PDF</b>, then drop the file here. Screenshots of the profile or copied profile text work too.</p>
   <label class="drop" id="drop" for="a-file"><input id="a-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" multiple hidden><span>${picked.length?esc(picked.map(f=>f.name).join(', ')):'Drop a profile PDF or screenshots, or click to choose'}</span></label>
   <label for="a-raw">Or paste profile text</label><textarea id="a-raw" data-a="raw" style="min-height:64px">${esc(D.raw)}</textarea>
-  <div class="acts" style="margin-top:10px"><button class="pri" data-act="readProfile"${aiAvailable()?'':' disabled title="Open this page in Claude to use AI"'}>Read profile and fill in</button>${picked.length||D.raw?'<button data-act="clearPick">Clear</button>':''}</div></div>
+  <div class="acts" style="margin-top:10px"><button class="pri" data-act="readProfile"${aiAvailable()?'':' disabled title="Run the local server to use AI"'}>Read profile and fill in</button>${picked.length||D.raw?'<button data-act="clearPick">Clear</button>':''}</div></div>
   <div class="g2"><div><label for="a-name">Name</label><input id="a-name" data-a="name" value="${esc(D.name)}"></div><div><label for="a-title">Title</label><input id="a-title" data-a="title" value="${esc(D.title)}"></div>
   <div><label for="a-co">Company</label><input id="a-co" data-a="company" value="${esc(D.company)}"></div><div><label for="a-tags">Tags <small>(comma separated)</small></label><input id="a-tags" data-a="tags" value="${esc(D.tags||'')}" placeholder="alumni, hiring, product"></div>
   <div><label for="a-url">LinkedIn URL</label><input id="a-url" data-a="url" value="${esc(D.url)}" placeholder="https://www.linkedin.com/in/…"></div>
@@ -480,7 +514,7 @@ function vTicket(c){if(!c)return '';const r=c.research,d=c.drafts||{},n=daysSinc
   <p class="small muted">The AI can’t open LinkedIn links. On their profile click <b>More, then Save to PDF</b>, and drop the file here. Screenshots or copied profile text work too.</p>
   <label class="drop" id="t-drop" for="t-file"><input id="t-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" multiple hidden><span>${tPicked.length?esc(tPicked.map(f=>f.name).join(', ')):'Drop a profile PDF or screenshots, or click to choose'}</span></label>
   <label for="t-raw">Or paste profile text</label><textarea id="t-raw" style="min-height:60px"></textarea>
-  <div class="acts" style="margin-top:10px"><button class="pri" data-act="updateFromLi"${aiAvailable()?'':' disabled title="Open this page in Claude to use AI"'}>Read profile and update research</button></div></details>
+  <div class="acts" style="margin-top:10px"><button class="pri" data-act="updateFromLi"${aiAvailable()?'':' disabled title="Run the local server to use AI"'}>Read profile and update research</button></div></details>
   ${isDue(c)?`<div class="alert">It's been ${n} days since you reached out. A follow-up draft is below. <button class="linkb" data-act="snooze" style="color:var(--cherry);margin-left:8px">Snooze 3 days</button></div>`:''}
   <div class="g2"><div><label for="t-name">Name</label><input id="t-name" data-f="name" value="${esc(c.name||'')}"></div><div><label for="t-title">Title</label><input id="t-title" data-f="title" value="${esc(c.title||'')}"></div>
   <div><label for="t-co">Company</label><input id="t-co" data-f="company" value="${esc(c.company||'')}"></div><div><label for="t-stage">Stage</label><select id="t-stage" data-f="stage">${STAGES.map(s=>`<option${s===c.stage?' selected':''}>${s}</option>`).join('')}</select></div>
@@ -491,11 +525,11 @@ function vTicket(c){if(!c)return '';const r=c.research,d=c.drafts||{},n=daysSinc
   <label for="t-notes">Notes and profile text</label><textarea id="t-notes" data-f="notes">${esc(c.notes||'')}</textarea>
   <label for="t-tags">Tags <small>(comma separated)</small></label><input id="t-tags" data-f="tagsText" value="${esc((c.tags||[]).join(', '))}" placeholder="alumni, hiring, product">
   ${c.tags?.length?`<div class="tagrow">${c.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>`:''}
-  <div class="meetingbox"><h3 style="margin-top:0">Chat plan</h3><div class="acts" style="margin:0 0 10px"><button class="pri" data-act="prepBrief"${aiAvailable()?'':' disabled title="Open this page in Claude to use AI"'}>Build pre-call brief</button></div>${c.prepBrief?`<div class="activity"><small>Pre-call brief</small>${esc(c.prepBrief)}</div>`:''}
+  <div class="meetingbox"><h3 style="margin-top:0">Chat plan</h3><div class="acts" style="margin:0 0 10px"><button class="pri" data-act="prepBrief"${aiAvailable()?'':' disabled title="Run the local server to use AI"'}>Build pre-call brief</button></div>${c.prepBrief?`<div class="activity"><small>Pre-call brief</small>${esc(c.prepBrief)}</div>`:''}
   <div class="g2"><div><label for="t-chat-date">Meeting date</label><input id="t-chat-date" type="date" data-f="chatDate" value="${esc(c.chatDate||'')}"></div><div><label for="t-chat-time">Meeting time</label><input id="t-chat-time" type="time" data-f="chatTime" value="${esc(c.chatTime||'')}" ></div></div><div class="acts"><button data-act="bookChat">Mark chat booked</button><button data-act="calendar">Add to calendar</button></div><label for="t-goals">My goal for this chat</label><textarea id="t-goals" data-f="chatGoal" style="min-height:72px" placeholder="What do I want to learn or decide?">${esc(c.chatGoal||'')}</textarea><label for="t-meeting-notes">Post-chat notes</label><textarea id="t-meeting-notes" data-f="meetingNotes" style="min-height:96px" placeholder="Key takeaways, follow-ups and next steps">${esc(c.meetingNotes||'')}</textarea></div>
   ${c.sequence?.length?`<details class="libox"><summary>Activity history</summary>${c.sequence.slice().reverse().map(x=>`<div class="activity"><small>${esc(x.date)}</small>${esc(x.action)}</div>`).join('')}</details>`:''}
   ${busy.has(c.id)?'<div class="alert" style="border-color:var(--crema);background:color-mix(in srgb,var(--crema) 18%,transparent)">Researching and writing your intro…</div>':''}
-  <div class="acts">${!r&&!c.drafts?`<button class="pri" data-act="prepNow"${aiAvailable()?'':' disabled title="Open this page in Claude to use AI"'}>Research & write intro</button>`:`<button data-act="research"${aiAvailable()?'':' disabled title="Open this page in Claude to use AI"'}>Re-research</button><button class="pri" data-act="draft"${aiAvailable()?'':' disabled title="Open this page in Claude to use AI"'}>Redraft</button>`}${c.stage==='Sent'?'<button data-act="reply">Got a reply</button>':'<button data-act="sent">Mark sent today</button>'}<button data-act="del">Delete</button></div>
+  <div class="acts">${!r&&!c.drafts?`<button class="pri" data-act="prepNow"${aiAvailable()?'':' disabled title="Run the local server to use AI"'}>Research & write intro</button>`:`<button data-act="research"${aiAvailable()?'':' disabled title="Run the local server to use AI"'}>Re-research</button><button class="pri" data-act="draft"${aiAvailable()?'':' disabled title="Run the local server to use AI"'}>Redraft</button>`}${c.stage==='Sent'?'<button data-act="reply">Got a reply</button>':'<button data-act="sent">Mark sent today</button>'}<button data-act="del">Delete</button></div>
   ${r?`<div class="fit"><span class="dots">${[1,2,3,4,5].map(i=>`<i class="${i<=(c.fit||0)?'on':''}"></i>`).join('')}</span><b>Fit ${esc(c.fit||'?')}/5</b></div><p class="small">${esc(r.fitWhy)}</p>
   <div class="res">${ul('Shared ties',r.sharedTies)}${ul('Talking points',r.talkingPoints)}${ul('Check before sending',r.unknowns)}</div>${vQs(r.questions)}`:''}
   ${vAsk(c)}
@@ -513,7 +547,7 @@ const ACT={
   async saveProfile(autoArg=false){const auto=autoArg===true;const v=id=>$('#'+id)?.value?.trim()||'';
     const ok=await saveProfile({name:v('p-name'),schools:v('p-schools'),experience:v('p-exp'),background:v('p-bg'),interests:v('p-int'),tone:v('p-tone'),followDays:Math.min(30,Math.max(2,Number(v('p-days'))||7)),outreachGoal:Math.max(1,Number(v('p-outreach'))||5),chatGoal:Math.max(1,Number(v('p-chats'))||3),voice:v('p-voice'),saveLocalData:$('#p-save')?.checked!==false,aiConsent:$('#p-ai')?.checked===true});
     if(ok&&!S.firebaseUser&&!auto){const status=$('#profile-save-status');if(status)status.textContent='Profile saved in this browser.';toast('Profile saved in this browser')}},
-  async targets(b){if(!aiAvailable()){toast('AI is unavailable in this view. Open the desk inside Claude.');return}const goal=$('#goal').value.trim();S.goal=goal;if(!goal){toast('Describe what you are looking for first.');return}
+  async targets(b){if(!aiAvailable()){toast('AI is unavailable in this view. Run npm start and open http://localhost:3000.');return}const goal=$('#goal').value.trim();S.goal=goal;if(!goal){toast('Describe what you are looking for first.');return}
     const r=await ask(`You help a job seeker plan networking coffee chats. Based on their profile and goal, suggest where to look for people to talk to.
 Rules: never name specific individuals. Suggest real, well-known organizations that fit the goal. Tie each "why" to the seeker's background in one sentence. Job titles should be ones people actually hold on LinkedIn.
 SEEKER PROFILE:
@@ -524,11 +558,11 @@ Reply with only JSON: {"summary":"two sentences on the networking strategy","ang
     S.goal=null;saveTargets({goal,summary:String(r.summary||''),angles:arr(r.angles,5),companies:r.companies.slice(0,10).map(x=>({name:String(x?.name||''),why:String(x?.why||''),titles:arr(x?.titles,3)})).filter(x=>x.name),at:today()})},
   prefill(b){S.draft.company=b.dataset.co;S.goal=$('#goal')?.value??S.goal;render();const a=$('#add');a&&a.scrollIntoView({behavior:'smooth'})},
   clearPick(){picked=[];S.draft.raw='';render();$('#add')?.scrollIntoView()},
-  async readProfile(b){const D=S.draft;if(!aiAvailable()){toast('AI is unavailable here. Your pasted text has been kept. Open the desk inside Claude to read profiles.');return}
+  async readProfile(b){const D=S.draft;if(!aiAvailable()){toast('AI is unavailable here. Your pasted text has been kept. Run npm start and open http://localhost:3000 to read profiles.');return}
     const P=await parseProfile(D.raw,picked,b);if(!P){if(D.raw.trim()){S.draft={...D,notes:(D.notes?D.notes+'\n\n':'')+D.raw.trim(),raw:D.raw};toast('Profile text kept, but the AI could not read it. Review the pasted text in Background.')}return}
     S.draft={...D,name:P.name||D.name,title:P.title||D.title,company:P.company||D.company,source:D.source||P.tie,notes:P.notes||D.notes,raw:''};
     picked=[];render();$('#add')?.scrollIntoView({behavior:'smooth'});toast('Profile read. Check the details, then add.')},
-  async updateFromLi(b){if(!aiAvailable()){toast('AI is unavailable here. Pasted text has been kept. Open the desk inside Claude.');return}const id=S.sel,c=S.contacts[id];if(!c)return;
+  async updateFromLi(b){if(!aiAvailable()){toast('AI is unavailable here. Pasted text has been kept. Run npm start and open http://localhost:3000.');return}const id=S.sel,c=S.contacts[id];if(!c)return;
     const P=await parseProfile($('#t-raw')?.value||'',tPicked,b);if(!P||!P.notes){if(P)toast('Nothing useful found in that profile.');return}
     tPicked=[];const c2={...S.contacts[id],name:P.name||c.name,title:P.title||c.title,company:P.company||c.company,source:c.source||P.tie,notes:P.notes};
     await saveContact(c2);toast('Profile added. Updating the research and drafts…');prep(id)},
@@ -540,9 +574,9 @@ Reply with only JSON: {"summary":"two sentences on the networking strategy","ang
     const c={id:uid(),name:v('name'),title:v('title'),company:v('company'),url:normUrl(url),email,source:v('source'),notes:(v('notes')+(pasted?'\n\n'+pasted:'')).trim(),tags:v('tags').split(',').map(x=>x.trim()).filter(Boolean).slice(0,8),stage:'To research',sequence:[{date:today(),action:'Added to pipeline'}],created:today()};
     S.draft=blankDraft();picked=[];S.sel=c.id;saveContact(c);location.hash='#pipeline';
     getSample().then(s=>{if(s)prep(c.id);else toast('Added to your pipeline')})},
-  async prepNow(){if(!aiAvailable()){toast('AI is unavailable here. Open the desk inside Claude.');return}if(S.sel)prep(S.sel)},
+  async prepNow(){if(!aiAvailable()){toast('AI is unavailable here. Run npm start and open http://localhost:3000.');return}if(S.sel)prep(S.sel)},
   open(b){S.sel=b.dataset.id;render();if(innerWidth<900)$('#ticket')?.scrollIntoView({behavior:'smooth'})},
-  async research(b){if(!aiAvailable()){toast('AI is unavailable here. Open the desk inside Claude.');return}const c=S.contacts[S.sel];if(!c)return;
+  async research(b){if(!aiAvailable()){toast('AI is unavailable here. Run npm start and open http://localhost:3000.');return}const c=S.contacts[S.sel];if(!c)return;
     const r=await ask(`You help a job seeker prepare to request a coffee chat. Assess the contact below.
 Rules: use ONLY the contact information given for facts about this person; never invent their employers, schools or posts. General knowledge about the company is fine but say "generally" and keep it brief. If information is thin, say what to check in "unknowns".
 SEEKER PROFILE:
@@ -553,7 +587,7 @@ QUESTIONS: write 8 questions a sharp MBA student would ask this specific person,
 Reply with only JSON: {"fit":1-5 integer for how useful a chat with this person is for the seeker's goals,"fitWhy":"one sentence","sharedTies":["real overlaps between seeker and contact, or empty"],"talkingPoints":["3 specific openers, each naming a real detail about them"],"questions":[{"theme":"Their path | Their role now | Company & industry | Your move","q":"the question","hook":"the detail it builds on, under 8 words"}],"unknowns":["things to verify before reaching out"]}`,b);
     if(!r)return;const c2={...S.contacts[c.id]};c2.fit=Math.min(5,Math.max(1,Math.round(Number(r.fit)||3)));
     c2.research={fitWhy:String(r.fitWhy||''),sharedTies:arr(r.sharedTies,5),talkingPoints:arr(r.talkingPoints,4),questions:qList(r.questions),unknowns:arr(r.unknowns,4)};saveContact(c2)},
-  async draft(b){if(!aiAvailable()){toast('AI is unavailable here. Open the desk inside Claude.');return}const c=S.contacts[S.sel];if(!c)return;
+  async draft(b){if(!aiAvailable()){toast('AI is unavailable here. Run npm start and open http://localhost:3000.');return}const c=S.contacts[S.sel];if(!c)return;
     const r=await ask(`Write coffee chat outreach from this job seeker to this contact.
 Rules: match the seeker's tone and writing sample; say specifically why this person; one clear ask for a 15–20 minute call; no flattery clichés; never state facts about the contact that are not in the contact info or research; no bracketed placeholders.
 SEEKER PROFILE:
@@ -567,7 +601,7 @@ Reply with only JSON: {"linkedin":"LinkedIn connection note, 300 characters or f
   sent(){const c={...S.contacts[S.sel]};c.stage='Sent';c.sent=today();c.sequence=[...(c.sequence||[]),{date:today(),action:'Outreach sent'}].slice(-20);saveContact(c);toast('Marked as sent. A follow-up reminder is set.')},
   reply(){const c={...S.contacts[S.sel]};c.stage='Replied';c.sequence=[...(c.sequence||[]),{date:today(),action:'Received a reply'}].slice(-20);saveContact(c)},
   snooze(){const c={...S.contacts[S.sel]};const d=new Date();d.setDate(d.getDate()+3);c.snoozeUntil=fmt(d);c.sequence=[...(c.sequence||[]),{date:today(),action:'Follow-up snoozed for 3 days'}].slice(-20);saveContact(c);toast('Follow-up snoozed')},
-  async prepBrief(){if(!aiAvailable()){toast('AI is unavailable here. Open the desk inside Claude.');return}const c=S.contacts[S.sel];if(!c)return;const b=document.querySelector('[data-act=prepBrief]');const r=await ask(`Create a concise pre-call brief for a coffee chat. Use only the facts provided. Under 220 words. SEEKER: ${profText()} CONTACT: ${conText(c)} RESEARCH: ${JSON.stringify(c.research||{})} USER'S CHAT GOAL: ${c.chatGoal||'Learn more and build rapport'} Reply with only JSON: {"brief":"GOAL: ...\\nANGLES: ...\\nQUESTIONS: ...\\nWATCH FOR: ...\\nNEXT STEP: ..."}`,b);if(!r||typeof r==='object'&&typeof r.brief==='undefined')return;const c2={...c,prepBrief:String(r.brief||r).trim()};saveContact(c2)},
+  async prepBrief(){if(!aiAvailable()){toast('AI is unavailable here. Run npm start and open http://localhost:3000.');return}const c=S.contacts[S.sel];if(!c)return;const b=document.querySelector('[data-act=prepBrief]');const r=await ask(`Create a concise pre-call brief for a coffee chat. Use only the facts provided. Under 220 words. SEEKER: ${profText()} CONTACT: ${conText(c)} RESEARCH: ${JSON.stringify(c.research||{})} USER'S CHAT GOAL: ${c.chatGoal||'Learn more and build rapport'} Reply with only JSON: {"brief":"GOAL: ...\\nANGLES: ...\\nQUESTIONS: ...\\nWATCH FOR: ...\\nNEXT STEP: ..."}`,b);if(!r||typeof r==='object'&&typeof r.brief==='undefined')return;const c2={...c,prepBrief:String(r.brief||r).trim()};saveContact(c2)},
   bookChat(){const c={...S.contacts[S.sel]};c.stage='Chat booked';c.sequence=[...(c.sequence||[]),{date:today(),action:'Chat booked'}].slice(-20);saveContact(c);toast('Chat moved to Chat booked')},
   calendar(){const c=S.contacts[S.sel];if(!c){return}if(!c.chatDate){toast('Set a meeting date before adding to your calendar.');return}const date=c.chatDate;const time=c.chatTime||'12:00';const start=new Date(date+'T'+time);const end=new Date(start.getTime()+30*60000);const stamp=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const escI=v=>String(v||'').replace(/\\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Coffee Chat Desk//EN','BEGIN:VEVENT',`UID:${c.id}@coffee-chat-desk`,`DTSTAMP:${stamp(new Date())}`,`DTSTART:${stamp(start)}`,`DTEND:${stamp(end)}`,`SUMMARY:${escI('Coffee chat with '+c.name)}`,`DESCRIPTION:${escI((c.chatGoal||'Coffee chat')+'\\nContact: '+c.title+' at '+c.company)}`,'END:VEVENT','END:VCALENDAR'].join('\r\n');const blob=new Blob([ics],{type:'text/calendar'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=(c.name||'coffee-chat').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'.ics';a.click();URL.revokeObjectURL(url);toast('Calendar event downloaded')},
   del(b){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Click again to delete';toast('Click Delete once more to confirm.');setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}delContact(S.sel)},
@@ -628,7 +662,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='goal')S.goal=t
 
 async function init(){
   loadLocal();render();initFirebase().catch(()=>{S.firebaseReady=false;render()});
-  const C=window.claude;if(!C||!C.use){S.mode='local';render();return}
+  const C=window.claude;if(!C||!C.use){S.mode='local';await probeServer();render();return}
   getSample();
   const [d,u]=await Promise.all([C.use('db'),C.use('user')]);
   let id=null;try{id=u?await u.id():null}catch(e){}
